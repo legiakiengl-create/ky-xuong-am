@@ -27,7 +27,7 @@
     const hello = (hr >= 4 && hr < 11 ? 'Chào buổi sáng' : hr >= 11 && hr < 14 ? 'Chào buổi trưa' : hr >= 14 && hr < 18 ? 'Chào buổi chiều' : 'Chào buổi tối') + (nm ? ', ' + nm : ''), last = S.hist.length ? S.hist[S.hist.length - 1].d : null, away = last ? Math.round((new Date(K.day() + 'T12:00') - new Date(last + 'T12:00')) / 864e5) : 0, w7 = n !== null && n >= 1 && n <= 7 ? plan7(n) : null;
     if (fresh) {
       stage(m, 'homnay', { title: 'Chào em, thầy là Jazz Kin', pose: 'chao', say: ['Thầy đi cùng em tới ngày thi: 15 chặng, mỗi chặng bốn buổi, mỗi buổi có gõ, hát, nghe và chép nhạc.'] });
-      return add(m, h('div', { cls: 'wrap' }, h('section', {}, h('h2', {}, 'Cho thầy biết vài điều'), h('p', { cls: 'sub' }, 'Thầy dùng để chọn chặng bắt đầu và tính số buổi. Em sửa lại lúc nào cũng được trong phần Của em.'), K.meForm(() => K.go('home')))));
+      return add(m, h('div', { cls: 'wrap' }, h('section', {}, h('h2', {}, 'Cho thầy biết vài điều'), h('p', { cls: 'sub' }, 'Thầy dùng để chọn chặng bắt đầu và tính số buổi. Em sửa lại lúc nào cũng được trong phần Của em.'), K.meForm(() => K.go('home'))), K.cloud ? K.cloud.card(true) : null));
     }
     const line = n === 0 ? 'Hôm nay thi rồi. Khởi động giọng mười phút, hát một bài em thuộc nhất, rồi để giọng nghỉ.' : w7 ? w7.say : !cur ? 'Em đã xong cả 60 buổi. Giờ mỗi ngày một đề thi thử và vài bài ôn lại là đẹp.' : away >= 3 ? 'Mấy hôm rồi mới gặp em. Mình ôn vài bài cũ cho nóng tay, rồi học tiếp.' : today ? 'Hôm nay em đã làm ' + today + ' lượt bài. Còn sức thì học tiếp, mệt thì nghỉ, mai gặp lại.' : LESSONS[cur.lv - 1].hi;
     const st = cur && K.sesStat(cur.lv, cur.i);
@@ -38,6 +38,7 @@
     if (!me.set) add(R, h('section', { cls: 'panel' }, h('h2', {}, 'Cho thầy biết ngày thi'), K.meForm(() => K.go('home'))));
     const D = K.days(), mon = new Date(); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7); const wd = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(d.getDate() + i); return K.day(d); }), k = K.streak(), pc = pace();
     add(R, h('section', {}, h('h2', {}, n !== null ? (n ? 'Còn ' + n + ' ngày tới ngày thi' : 'Hôm nay là ngày thi') : k > 1 ? k + ' ngày liên tiếp' : 'Tuần này'), h('div', { cls: 'week' }, wd.map((d, i) => h('span', { cls: (D.has(d) ? 'on' : '') + (d === K.day() ? ' td' : ''), 'aria-label': (i < 6 ? 'Thứ ' + (i + 2) : 'Chủ nhật') + (D.has(d) ? ', có học' : '') }, h('i', {}, D.has(d) ? ic('check', 20) : null), i < 6 ? 'T' + (i + 2) : 'CN'))), pc ? h('p', {}, pc) : null, n === null && me.set ? h('p', { cls: 'sub' }, 'Biết ngày thi thì điền vào phần Của em, thầy sẽ tính số buổi cần học mỗi tuần.') : null));
+    if (K.cloud) add(R, K.cloud.card());
     add(R, h('section', {}, h('h2', {}, 'Ôn lại'), due.length ? h('p', { cls: 'sub' }, (due.length > 4 ? 'Có ' + due.length + ' bài đến lúc ôn. Làm bốn bài đầu là đủ cho hôm nay.' : 'Đến lúc gặp lại những bài này.')) : h('p', { cls: 'sub' }, 'Chưa có bài nào đến hạn. Bài dưới 7 điểm quay lại sau một ngày, bài tốt quay lại thưa dần.'), due.length ? h('ul', { cls: 'tracks' }, due.slice(0, 4).map(id => track(id, K.goto))) : null));
     add(m, h('div', { cls: 'wrap' }, h('div', { cls: 'cols' }, L, R)));
   };

@@ -77,6 +77,8 @@
   // ---------- Biểu tượng 24×24 hai tông ----------
   const s = (d, w = 2.2) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, t = d => `<path d="${d}" fill="currentColor" opacity=".28"/>`, f = d => `<path d="${d}" fill="currentColor"/>`;
   const I = {
+    to: `<circle cx="10.500" cy="10.500" r="6.500" fill="none" stroke="currentColor" stroke-width="2.200"/>` + s('M15.500 15.500L20.500 20.500M10.500 7.800V13.200M7.800 10.500H13.200', 2.200), nho: `<circle cx="10.500" cy="10.500" r="6.500" fill="none" stroke="currentColor" stroke-width="2.200"/>` + s('M15.500 15.500L20.500 20.500M7.800 10.500H13.200', 2.200),
+    nguoi: `<circle cx="12" cy="8" r="4.200" fill="currentColor"/>` + f('M3.800 20.500C4.300 16.200 7.600 13.800 12 13.800S19.700 16.200 20.200 20.500Z'),
     homnay: t('M4 9.500L12 3L20 9.500V20H4Z') + s('M3 10.500L12 3.200L21 10.500M5 9V20.500H19V9') + `<ellipse cx="10" cy="16.200" rx="2.300" ry="1.800" fill="currentColor"/>` + s('M12.200 16V10.200L15 11.400', 1.900),
     lotrinh: s('M6 20C6 14 18 16.500 18 11.500S8.500 9 8.500 3') + `<circle cx="6" cy="20" r="2.700" fill="currentColor"/><circle cx="18" cy="11.500" r="2.700" fill="currentColor"/>` + f('M8.500 1.800L15.500 4.200L8.500 7Z'),
     luyentap: t('M8 3H16L20 21H4Z') + s('M8.300 3H15.700L20 21H4Z') + s('M12 17L18.500 6') + s('M5.600 14.500H18.400') + `<circle cx="16.300" cy="9.700" r="1.900" fill="currentColor"/>`,

@@ -3,15 +3,18 @@
   const W = window, { T, Au, Gen, LEVELS, LESSONS, SONGS, BOOK, RX, kin, scene, icon, disc } = W, K = W.K = { V: {} };
   const $ = K.$ = (s, r = document) => r.querySelector(s);
 
-  // ---------- Lưu trữ (chỉ trên máy người học) ----------
+  // ---------- Lưu trữ: luôn nằm trên máy người học; có đăng nhập thì cloud.js đồng bộ thêm ----------
   const DEF = {
-    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, oct: 0, kit: 'jazz', bed: true, syl: true, volGo: 100, volNen: 100 },
+    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, oct: 0, kit: 'jazz', bed: true, syl: true, volGo: 100, volNen: 100, sach: '' },
     ui: { tab: 'home', lv: 1, open: null, ses: null, at: 0, sk: 'tt', lym: 'bai', ttm: 'bo', ttk: 1, xam: 'sach', gk: 'gam', gi: 0, tam: 'cau', ck: 'cn', ci: 1, nghe: 'hat', cham: false, de: 1, gaf: 'bo', gak: 1, bpms: {}, bars: 8, clef: 'sol', seed: 2, met: true, form: 'don', dir: 'rand' },
     me: { name: '', date: '', from: 1, per: 5, set: false }, ex: {}, rhy: {}, hist: [], iv: {}, ear: {}, done: {}, song: {}, de: {}, fin: {}, mine: [], draft: null
   };
   let S = structuredClone(DEF); const KEY = 'ky-xuong-am';
   function merge(o) { for (const k in DEF) if (o[k] !== undefined && o[k] !== null) S[k] = Array.isArray(DEF[k]) ? (Array.isArray(o[k]) ? o[k] : []) : typeof DEF[k] === 'object' && DEF[k] ? { ...DEF[k], ...o[k] } : o[k]; }
-  const save = K.save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
+  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }, save = K.save = () => { write(); if (K.onsave) K.onsave(); };
+  // nhận bản đã gộp từ nhiều máy; đổi sang tiến độ của tài khoản khác (giữ cài đặt riêng của máy)
+  K.adopt = P => { P = structuredClone(P); for (const k of ['ex', 'rhy', 'iv', 'ear', 'hist', 'done', 'song', 'de', 'fin', 'mine']) if (P[k]) S[k] = P[k]; Object.assign(S.me, P.me); Object.assign(S.set, P.set); write(); };
+  K.swap = o => { const { lat, tap, volGo, volNen } = S.set, v = S.v; S = structuredClone(DEF); if (o) merge(o); else S.v = v; Object.assign(S.set, { lat, tap, volGo, volNen }); upgrade(); write(); };
   const day = K.day = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const dayNo = s => Math.round(new Date(s + 'T12:00:00').getTime() / 864e5);
   // tiến độ của bản cũ (bài hát, đề, bước học) chuyển sang sổ điểm chung, không bỏ mất dữ liệu gốc
@@ -27,6 +30,7 @@
     if (!K.V[S.ui.tab]) { S.ui.tab = 'home'; S.ui.open = null; }
   }
   K.load = o => { if (o) merge(o); upgrade(); }; K.boot = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) merge(o); } catch (e) { } upgrade(); };
+  K.book = () => null; // hình trang sách, có khi nạp book.js
   Object.defineProperty(K, 'S', { get: () => S }); K.dump = () => JSON.stringify(S);
   K.log = (k, lv, s) => { S.hist.push({ d: day(), k, lv, s: Math.round(s) }); if (S.hist.length > 4000) S.hist.shift(); save(); };
 
@@ -42,7 +46,7 @@
   let tt; K.toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 4600); };
   K.nm = n => T.nm(n, S.set.en); K.pct = x => x === null || x === undefined || isNaN(x) ? '–' : Math.round(x) + '%'; const ten = K.ten = x => (Math.round(x) / 10).toFixed(1).replace('.', ',');
   K.mark = (v, l, m) => h('div', { cls: m ? 'main' : '' }, h('strong', {}, v), h('span', {}, l));
-  K.seed = () => 1 + Math.floor(Math.random() * 99999);
+  K.seed = () => 1 + Math.floor(Math.random() * 99999); K.newId = () => 'm' + Date.now().toString(36) + K.seed().toString(36);
   // tên giọng gọn: "Đô trưởng", không kèm ký hiệu
   const key = K.key = (s, m) => T.keyName(s, m, S.set.en).replace(/ \(.*/, '');
   // nhịp /8 đếm theo móc đơn nên ghi tốc độ theo móc đơn
@@ -131,7 +135,7 @@
   function nav() {
     const t = S.ui.tab, isP = SKK.includes(t), one = (k, l, i, cur, sub) => h('button', { type: 'button', 'data-k': sub ? k : null, 'aria-current': cur ? 'page' : null, onclick: () => tab(k) }, h('span', { cls: 'chip' }, ic(i, sub ? 20 : 23)), l);
     $('#nav').replaceChildren(...MAIN.flatMap(([k, l, i]) => { const b = one(k, l, i, k === 'lt' ? isP : k === t); return k === 'lt' ? [b, h('div', { cls: 'subs' }, SKK.map(s => one(s, K.SK[s], s, s === t, 1)))] : [b]; }));
-    const n = K.left(), f = $('#railfoot'); f.textContent = ''; if (n !== null) add(f, h('b', {}, n ? 'Còn ' + n + ' ngày' : 'Hôm nay thi!'), n ? 'tới ngày thi' : 'Hít sâu, tin vào những gì đã tập.');
+    const n = K.left(), f = $('#railfoot'); f.textContent = ''; if (n !== null) add(f, h('b', {}, n ? 'Còn ' + n + ' ngày' : 'Hôm nay thi!'), n ? 'tới ngày thi' : 'Hít sâu, tin vào những gì đã tập.'); if (K.cloud) add(f, K.cloud.line());
   }
   const tab = K.tab = t => { S.ui.open = null; S.ui.ses = null; if (t === 'lt') t = S.ui.sk || 'tt'; K.go(t); };
   K.skills = cur => h('div', { cls: 'skills', role: 'group', 'aria-label': 'Năm phần luyện tập' }, SKK.map(s => h('button', { type: 'button', 'data-k': s, 'aria-current': s === cur ? 'page' : null, onclick: () => tab(s) }, h('span', { cls: 'chip' }, ic(s, 25)), K.SK[s])));

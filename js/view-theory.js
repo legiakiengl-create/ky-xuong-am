@@ -41,7 +41,7 @@
     });
     add(box, h('h2', {}, 'Nhịp'), L.meters.map(m => h('div', { cls: 'row' }, h('b', { cls: 'met' }, m), h('span', { cls: 'grow' }, MET[m]), ibtn('tt', 'Nghe phách', () => { K.halt(); const t = Au.now() + .12; Au.bed(m, t, 80, m === '3/8' ? 4 : 2, 1.5); }, 'sm'))),
       h('h2', {}, 'Nhóm tiết tấu'), h('p', { cls: 'sub' }, 'Bấm vào từng hình để nghe tiếng gõ, miệng đọc theo âm tiết bên dưới.'), h('div', { cls: 'cells' }, (NEW[lv] || ['q', 'ee', 'q.e', 'qr']).map(cell)),
-      h('h2', {}, 'Ghi nhớ'), h('ul', {}, MORE[lv].map(x => h('li', {}, x))), h('div', { cls: 'row' }, ibtn('check', K.st('ly:' + lv + ':doc') ? 'Đọc lại xong' : 'Đã đọc xong', () => { K.rec(o.id || 'ly:' + lv + ':doc', 100); if (o.next) o.next(); }, 'go')));
+      h('h2', {}, 'Ghi nhớ'), h('ul', {}, MORE[lv].map(x => h('li', {}, x))), K.book('L', lv), h('div', { cls: 'row' }, ibtn('check', K.st('ly:' + lv + ':doc') ? 'Đọc lại xong' : 'Đã đọc xong', () => { K.rec(o.id || 'ly:' + lv + ':doc', 100); if (o.next) o.next(); }, 'go')));
   };
   // ---------- 10 câu hỏi của chặng ----------
   K.quiz = (box, lv, o = {}) => {
