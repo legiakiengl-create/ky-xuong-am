@@ -35,6 +35,8 @@ Muốn dùng dự án Firebase khác:
 2. Vào **Authentication**, bật cách đăng nhập **Google**. Ở **Settings**, mục **Authorized domains**, thêm tên miền của trang, ví dụ `<tên-tài-khoản>.github.io`.
 3. Tạo **Firestore Database**, mở thẻ **Rules**, dán nội dung tệp `firestore.rules` rồi bấm **Publish**. Luật này chỉ cho mỗi người đọc và ghi dữ liệu của chính mình.
 
+Thiếu bước nào, app sẽ chỉ đúng trang cần sửa ngay dưới nút đăng nhập trong mục **Của em**.
+
 Mỗi người là một tài liệu `hocvien/{uid}`, gồm tên đặt trong app, điểm, cài đặt và bài tự soạn. Giọng hát không gửi đi đâu. Bỏ trống `apiKey` thì phần đăng nhập tự ẩn.
 
 ## Hình trang sách

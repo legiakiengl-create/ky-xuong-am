@@ -19,7 +19,7 @@
 
   // ---------- Ai đang đăng nhập ----------
   function who(u) {
-    if (!u) { C.user = null; goc = null; set(''); return; }
+    C.code = ''; if (!u) { C.user = null; goc = null; set(''); return; }
     const x = get(GOC); C.user = { uid: u.uid, mail: u.email || '', name: u.displayName || u.email || 'Em' }; first = !(x && x.uid === u.uid);
     if (x && x.uid !== u.uid && x.mail !== C.user.mail) {
       // máy dùng chung: cất tiến độ của tài khoản trước, mở tiến độ của tài khoản này
@@ -28,13 +28,31 @@
     } else goc = x && x.uid === u.uid ? x.data : null;
     sync();
   }
-  const SILENT = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
-  const WHY = { 'auth/popup-blocked': 'Trình duyệt vừa chặn cửa sổ đăng nhập. Em bấm lại lần nữa, hoặc cho phép cửa sổ bật lên.', 'auth/network-request-failed': 'Không vào mạng được. Em thử lại khi có mạng.', 'auth/unauthorized-domain': 'Trang này chưa được thêm vào danh sách Authorized domains của Firebase.', 'auth/operation-not-allowed': 'Firebase chưa bật cách đăng nhập bằng Google.', 'auth/configuration-not-found': 'Firebase chưa bật phần Authentication.', 'auth/web-storage-unsupported': 'Trình duyệt đang chặn lưu dữ liệu, hãy tắt chế độ ẩn danh.' };
+  let fail = null; // lỗi đăng nhập gần nhất, giữ trên trang cho tới lần bấm sau
+  const WHY = { 'auth/cancelled-popup-request': '', 'auth/user-cancelled': '', 'auth/popup-closed-by-user': 'Cửa sổ Google đã đóng trước khi đăng nhập xong. Em bấm lại để thử tiếp.', 'auth/internal-error': 'Phần đăng nhập của Google bị chặn. Em tắt tiện ích chặn quảng cáo cho trang này rồi thử lại.', 'auth/popup-blocked': 'Trình duyệt vừa chặn cửa sổ đăng nhập. Em bấm lại lần nữa, hoặc cho phép cửa sổ bật lên.', 'auth/network-request-failed': 'Không vào mạng được. Em thử lại khi có mạng.', 'auth/unauthorized-domain': 'Trang này chưa được thêm vào danh sách Authorized domains của Firebase.', 'auth/operation-not-allowed': 'Firebase chưa bật cách đăng nhập bằng Google.', 'auth/configuration-not-found': 'Firebase chưa bật phần Authentication.', 'auth/web-storage-unsupported': 'Trình duyệt đang chặn lưu dữ liệu, hãy tắt chế độ ẩn danh.' };
   async function login() {
-    if (C.busy) return; C.busy = true; swapped = false; paint();
-    try { await C.load(); const p = new F.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); await F.signInWithPopup(auth, p); if (!swapped) K.toast('Đăng nhập xong. Từ giờ tiến độ tự lưu vào tài khoản của em.'); } catch (e) { if (!SILENT.includes(e.code)) K.toast(WHY[e.code] || 'Chưa đăng nhập được (' + (e.code || e.message) + ').'); }
+    if (C.busy) return; C.busy = true; swapped = false; fail = null; paint();
+    try { await C.load(); const p = new F.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); await F.signInWithPopup(auth, p); if (!swapped) K.toast('Đăng nhập xong. Từ giờ tiến độ tự lưu vào tài khoản của em.'); } catch (e) { const c = e.code || '', m = c in WHY ? WHY[c] : 'Chưa đăng nhập được (' + (c || e.message) + ').'; if (m) fail = { c, m }; }
     C.busy = false; paint();
   }
+  // Lỗi do phần cài đặt Firebase còn thiếu: chỉ đúng trang cần sửa. Khi cài đặt đủ thì người học không bao giờ thấy khối này.
+  const RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /hocvien/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+`, SUA = {
+    google: ['/authentication/providers', 'Mở trang bật Google', 'Chọn Google, gạt Enable, bấm Save. Xong thì quay lại đây bấm đăng nhập.'],
+    mien: ['/authentication/settings', 'Mở trang Settings', 'Ở mục Authorized domains, thêm ' + location.hostname + '. Xong thì quay lại đây bấm đăng nhập.'],
+    luat: ['/firestore/rules', 'Mở trang Rules', 'Chép đoạn luật, mở trang Rules, xóa hết chữ cũ rồi dán vào và bấm Publish. Đợi vài phút, quay lại đây bấm Đồng bộ ngay.'],
+    kho: ['/firestore', 'Mở Firestore', 'Bấm Create database, chọn production mode. Xong thì quay lại đây bấm Đồng bộ ngay.']
+  }, LOAI = { 'auth/operation-not-allowed': 'google', 'auth/configuration-not-found': 'google', 'auth/unauthorized-domain': 'mien', 'permission-denied': 'luat', 'not-found': 'kho' };
+  const chep = async () => { try { await navigator.clipboard.writeText(RULES); K.toast('Đã chép đoạn luật. Dán vào trang Rules rồi bấm Publish.'); } catch (e) { K.toast('Trình duyệt không cho chép. Đoạn luật nằm trong tệp firestore.rules trên GitHub.'); } };
+  const fix = (c, luc) => { const k = LOAI[c], x = SUA[k]; return x ? h('div', { cls: 'ma fix' }, h('b', {}, 'Cách sửa, dành cho chủ trang'), h('p', {}, x[2]), h('div', { cls: 'row' }, ...(k === 'luat' ? [btn('Chép đoạn luật', chep, 'go')] : []), h('a', { cls: 'btn', href: 'https://console.firebase.google.com/project/' + CF.projectId + x[0], target: '_blank', rel: 'noopener' }, x[1])), h('p', { cls: 'sub' }, 'Mã lỗi: ' + c + (luc ? ', lúc ' + luc : ''))) : null; };
+  const note = () => fail ? [h('p', { cls: 'loi', role: 'alert' }, fail.m), fix(fail.c)] : [];
   async function logout() { clearTimeout(timer); timer = null; await Promise.race([sync(), new Promise(ok => setTimeout(ok, 6000))]); /* mạng chậm thì không bắt em chờ, phần chưa gửi vẫn nằm trên máy */ try { await F.signOut(auth); K.toast('Đã đăng xuất. Tiến độ vẫn còn trên máy này.'); } catch (e) { K.toast('Chưa đăng xuất được, em thử lại nhé.'); } }
   async function wipe() { // xóa hẳn bản trên mây và tài khoản trong app; bản trên máy giữ nguyên
     const u = auth.currentUser; if (!u) return; clearTimeout(timer); timer = null; try { await F.deleteDoc(F.doc(db, 'hocvien', u.uid)); localStorage.removeItem(GOC); C.user = null; try { await F.deleteUser(u); } catch (e) { await F.signOut(auth); } K.toast('Đã xóa dữ liệu trên mây. Tiến độ trên máy này vẫn còn.'); } catch (e) { K.toast('Chưa xóa được, em thử lại khi có mạng.'); }
@@ -45,12 +63,12 @@
   function sync() {
     if (!C.user || !db) return Promise.resolve(); if (run) { again = true; return run; } if (navigator.onLine === false) { set('loi', OFF); return Promise.resolve(); }
     let slow = 0; run = (async () => {
-      const uid = C.user.uid, a = M.pick(K.S); let had = false; set('dang'); slow = setTimeout(() => set('loi', 'Mạng đang chậm. Kết quả vẫn lưu trên máy, thầy vẫn đang thử gửi lại.'), 10000);
+      const uid = C.user.uid, a = M.pick(K.S); let had = false, luc = 'đọc'; set('dang'); slow = setTimeout(() => set('loi', 'Mạng đang chậm. Kết quả vẫn lưu trên máy, thầy vẫn đang thử gửi lại.'), 10000);
       try {
-        const m = await F.runTransaction(db, async tx => { const ref = F.doc(db, 'hocvien', uid), d = await tx.get(ref), b = d.exists() ? JSON.parse(d.data().data) : null; had = !!b; if (b && b.v > K.S.v) throw Object.assign(Error('cu'), { code: 'cu' }); const r = M.merge(b ? goc : null, a, b), s = M.str(r); if (!b || s !== M.str(b)) tx.set(ref, { v: r.v, data: s, at: F.serverTimestamp(), dev: DEV }); return r; });
-        if (!C.user || C.user.uid !== uid) return; const changed = !M.same(m, a), now = M.pick(K.S), still = M.same(now, a); /* trong lúc chờ mạng em có thể vừa làm thêm bài: gộp tiếp phần đó */ K.adopt(still ? m : M.merge(a, now, m)); goc = m; put(GOC, { uid, mail: C.user.mail, data: m }); sig0 = still ? sig() : ''; if (!still) again = true; C.at = Date.now(); C.wait = 0; set('xong');
+        const m = await F.runTransaction(db, async tx => { const ref = F.doc(db, 'hocvien', uid), d = await tx.get(ref), b = (luc = 'ghi', d.exists()) ? JSON.parse(d.data().data) : null; had = !!b; if (b && b.v > K.S.v) throw Object.assign(Error('cu'), { code: 'cu' }); const r = M.merge(b ? goc : null, a, b), s = M.str(r); if (!b || s !== M.str(b)) tx.set(ref, { v: r.v, data: s, at: F.serverTimestamp(), dev: DEV }); return r; });
+        if (!C.user || C.user.uid !== uid) return; const changed = !M.same(m, a), now = M.pick(K.S), still = M.same(now, a); /* trong lúc chờ mạng em có thể vừa làm thêm bài: gộp tiếp phần đó */ K.adopt(still ? m : M.merge(a, now, m)); goc = m; put(GOC, { uid, mail: C.user.mail, data: m }); sig0 = still ? sig() : ''; if (!still) again = true; C.at = Date.now(); C.wait = 0; C.code = ''; set('xong');
         if (changed) redraw(); if (first && had) K.toast('Đã gộp với tiến độ trong tài khoản. Em có ' + Object.keys(K.S.ex).filter(id => K.st(id) === 'ok').length + ' bài đã đạt.'); first = false;
-      } catch (e) { const c = String(e.code || '').replace(/^.*\//, ''); set('loi', c === 'cu' ? 'Trang đang mở là bản cũ. Em tải lại trang để đồng bộ tiếp.' : !navigator.onLine || c === 'unavailable' ? OFF : c === 'permission-denied' ? 'Kho dữ liệu chưa cho phép: phần Rules trong Firestore chưa đúng. Kết quả vẫn lưu trên máy.' : c === 'not-found' ? 'Firebase chưa tạo Firestore Database. Kết quả vẫn lưu trên máy.' : 'Chưa đồng bộ được (' + (c || e.message) + '). Kết quả vẫn lưu trên máy.'); C.wait = Math.min(300, (C.wait || 15) * 2); if (c !== 'cu') { clearTimeout(timer); timer = setTimeout(check, C.wait * 1000); } }
+      } catch (e) { const c = String(e.code || '').replace(/^.*\//, ''); C.code = c; C.luc = luc; set('loi', c === 'cu' ? 'Trang đang mở là bản cũ. Em tải lại trang để đồng bộ tiếp.' : !navigator.onLine || c === 'unavailable' ? OFF : c === 'permission-denied' ? 'Kho dữ liệu đang từ chối vì luật (Rules) chưa được Publish. Kết quả vẫn lưu trên máy.' : c === 'not-found' ? 'Firebase chưa tạo Firestore Database. Kết quả vẫn lưu trên máy.' : 'Chưa đồng bộ được (' + (c || e.message) + '). Kết quả vẫn lưu trên máy.'); C.wait = Math.min(300, (C.wait || 15) * 2); if (c !== 'cu') { clearTimeout(timer); timer = setTimeout(check, C.wait * 1000); } }
     })().finally(() => { run = null; clearTimeout(slow); if (again) { again = false; touch(); } }); return run;
   }
   const idle = W.requestIdleCallback ? f => W.requestIdleCallback(f, { timeout: 9000 }) : f => setTimeout(f, 50);
@@ -72,13 +90,13 @@
   // trang Của em
   C.panel = () => {
     if (!C.on) return null; if (!C.user && !INAPP) C.load().catch(() => { }); let sure = false;
-    return box('section', 'acc', () => C.user ? [h('h2', {}, 'Tài khoản'), h('div', { cls: 'who' }, h('span', { cls: 'ini', 'aria-hidden': 'true' }, C.user.name.trim()[0].toUpperCase()), h('div', {}, h('b', {}, C.user.name), h('span', {}, C.user.mail), h('small', { cls: C.st === 'loi' ? 'loi' : '', role: 'status' }, state()))), h('div', { cls: 'row' }, btn('Đồng bộ ngay', () => sync(), '', { disabled: C.st === 'dang' }), btn('Đăng xuất', logout)), h('details', {}, h('summary', {}, 'Dữ liệu được lưu'), h('p', {}, 'Tài khoản giữ tên em đặt trong app, điểm từng bài, cài đặt và bài em tự soạn. Giọng hát chỉ nằm trên máy, không gửi đi đâu.'), btn(sure ? 'Bấm lần nữa để xóa hẳn' : 'Xóa dữ liệu trên mây', () => { if (sure) return wipe(); sure = true; paint(); boxes.forEach(b => { const d = b.el.querySelector('details'); if (d) d.open = true; }); }, 'sm'))]
-      : [h('h2', {}, 'Tài khoản'), h('p', {}, 'Đăng nhập một lần, tiến độ tự lưu lại và mở tiếp được trên điện thoại, máy tính khác. Kết quả đang có trên máy này sẽ được gộp vào.'), h('div', { cls: 'row' }, entry()), h('p', { cls: 'sub' }, 'Chỉ lưu tên em đặt trong app, điểm và cài đặt. Giọng hát không gửi đi đâu.')]);
+    return box('section', 'acc', () => C.user ? [h('h2', {}, 'Tài khoản'), h('div', { cls: 'who' }, h('span', { cls: 'ini', 'aria-hidden': 'true' }, C.user.name.trim()[0].toUpperCase()), h('div', {}, h('b', {}, C.user.name), h('span', {}, C.user.mail), h('small', { cls: C.st === 'loi' ? 'loi' : '', role: 'status' }, state()))), h('div', { cls: 'row' }, btn('Đồng bộ ngay', () => sync(), '', { disabled: C.st === 'dang' }), btn('Đăng xuất', logout)), C.code ? fix(C.code, C.luc) : null, h('details', {}, h('summary', {}, 'Dữ liệu được lưu'), h('p', {}, 'Tài khoản giữ tên em đặt trong app, điểm từng bài, cài đặt và bài em tự soạn. Giọng hát chỉ nằm trên máy, không gửi đi đâu.'), btn(sure ? 'Bấm lần nữa để xóa hẳn' : 'Xóa dữ liệu trên mây', () => { if (sure) return wipe(); sure = true; paint(); boxes.forEach(b => { const d = b.el.querySelector('details'); if (d) d.open = true; }); }, 'sm'))]
+      : [h('h2', {}, 'Tài khoản'), h('p', {}, 'Đăng nhập một lần, tiến độ tự lưu lại và mở tiếp được trên điện thoại, máy tính khác. Kết quả đang có trên máy này sẽ được gộp vào.'), h('div', { cls: 'row' }, entry()), ...note(), h('p', { cls: 'sub' }, 'Chỉ lưu tên em đặt trong app, điểm và cài đặt. Giọng hát không gửi đi đâu.')]);
   };
   // trang Hôm nay, khi chưa đăng nhập
   C.card = fresh => {
     if (!C.on || C.user || !fresh && K.S.ui.noAcc) return null; if (!INAPP) setTimeout(() => C.load().catch(() => { }), 1500);
-    return box('section', 'acc', () => C.user ? null : fresh ? [h('h3', {}, 'Đã học trên máy khác?'), h('p', { cls: 'sub' }, 'Đăng nhập để lấy lại tiến độ.'), h('div', { cls: 'row' }, entry())] : [h('h2', {}, 'Học tiếp trên máy khác'), h('p', { cls: 'sub' }, 'Đăng nhập một lần, tiến độ tự theo em sang điện thoại hay máy tính khác.'), h('div', { cls: 'row' }, entry(), btn('Để sau', () => { K.S.ui.noAcc = true; K.save(); K.refresh(); }, 'txt'))]);
+    return box('section', 'acc', () => C.user ? null : fresh ? [h('h3', {}, 'Đã học trên máy khác?'), h('p', { cls: 'sub' }, 'Đăng nhập để lấy lại tiến độ.'), h('div', { cls: 'row' }, entry()), ...note()] : [h('h2', {}, 'Học tiếp trên máy khác'), h('p', { cls: 'sub' }, 'Đăng nhập một lần, tiến độ tự theo em sang điện thoại hay máy tính khác.'), h('div', { cls: 'row' }, entry(), btn('Để sau', () => { K.S.ui.noAcc = true; K.save(); K.refresh(); }, 'txt')), ...note()]);
   };
   // cuối thanh bên trên máy tính
   C.line = () => C.on ? box('span', 'syn', () => C.user ? [ic(C.st === 'loi' ? 'nguoi' : 'check', 16), C.st === 'loi' ? 'Chưa đồng bộ' : C.st === 'dang' ? 'Đang đồng bộ…' : 'Đã đồng bộ'] : null) : null;
