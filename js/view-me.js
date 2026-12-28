@@ -1,14 +1,14 @@
 // Của em: bản đồ kỹ năng theo chặng, điểm cần ôn, lịch sử, cài đặt và sao lưu.
 (function () {
-  const { h, add, btn, ibtn, sel, say, ten, V, ic } = K, { Score, Au, Drum, LESSONS, Gen } = window;
+  const { h, add, btn, ibtn, sel, say, ten, V, ic } = K, { Score, Au, Drum, LESSONS, ORDER, Gen } = window;
   const RT = { phach: 'tt:1.7', nua: 'tt:2.5', kep: 'tt:10.1', ba: 'tt:11.1', cham: 'tt:3.5', lang: 'tt:5.3', dao: 'tt:11.3', tam: 'tt:13.1' };
   // các bài thuộc một kỹ năng trong bốn buổi của một chặng
   const cache = {}, idsOf = (lv, k) => (cache[lv] = cache[lv] || [0, 1, 2, 3].flatMap(i => K.ses(lv, i).ids).map(id => [id, K.info(id).k])).filter(x => x[1] === k).map(x => x[0]);
   function heat(box) {
-    const SK = Object.keys(K.SK), tall = box.clientWidth < 640, cell = (k, lv) => { const a = idsOf(lv, k), ok = a.filter(x => K.st(x) === 'ok').length, t = K.SK[k] + ', chặng ' + lv + ': đạt ' + ok + ' trên ' + a.length + ' bài'; return h('button', { type: 'button', 'data-k': k, 'aria-label': t, title: t, cls: ok === a.length && a.length ? 'full' : '', onclick: () => { K.S.ui.lv = lv; K.tab(k); } }, h('i', { style: 'height:' + (a.length ? 100 * ok / a.length : 0) + '%' }), ok === a.length && a.length ? ic('check', 18) : null); };
+    const SK = Object.keys(K.SK), tall = box.clientWidth < 640, cell = (k, lv) => { const a = idsOf(lv, k), ok = a.filter(x => K.st(x) === 'ok').length, t = K.SK[k] + ', chặng ' + K.no(lv) + ': đạt ' + ok + ' trên ' + a.length + ' bài'; return h('button', { type: 'button', 'data-k': k, 'aria-label': t, title: t, cls: ok === a.length && a.length ? 'full' : '', onclick: () => { K.S.ui.lv = lv; K.tab(k); } }, h('i', { style: 'height:' + (a.length ? 100 * ok / a.length : 0) + '%' }), ok === a.length && a.length ? ic('check', 18) : null); };
     box.textContent = ''; box.classList.toggle('tall', tall);
-    if (tall) add(box, h('span', { cls: 'h' }), SK.map(k => h('span', { cls: 'h', 'data-k': k, title: K.SK[k] }, h('span', { cls: 'chip k' }, ic(k, 20)))), LESSONS.flatMap((l, i) => [h('span', { cls: 'l' }, (i + 1) + '. ' + l.short), ...SK.map(k => cell(k, i + 1))]));
-    else add(box, h('span', { cls: 'h' }), LESSONS.map((l, i) => h('span', { cls: 'h', title: l.short }, String(i + 1))), SK.flatMap(k => [h('span', { cls: 'l', 'data-k': k }, h('span', { cls: 'chip k' }, ic(k, 20)), K.SK[k]), ...LESSONS.map((_, i) => cell(k, i + 1))]));
+    if (tall) add(box, h('span', { cls: 'h' }), SK.map(k => h('span', { cls: 'h', 'data-k': k, title: K.SK[k] }, h('span', { cls: 'chip k' }, ic(k, 20)))), ORDER.flatMap(l => [h('span', { cls: 'l' }, K.no(l) + '. ' + LESSONS[l - 1].short), ...SK.map(k => cell(k, l))]));
+    else add(box, h('span', { cls: 'h' }), ORDER.map(l => h('span', { cls: 'h', title: LESSONS[l - 1].short }, String(K.no(l)))), SK.flatMap(k => [h('span', { cls: 'l', 'data-k': k }, h('span', { cls: 'chip k' }, ic(k, 20)), K.SK[k]), ...ORDER.map(l => cell(k, l))]));
   }
   K.weak = () => {
     const S = K.S, u = S.ui, L = [], to = o => () => { Object.assign(u, o); K.save(); }; const push = (k, t, v, f) => { if (v.n >= 4 && v.ok / v.n < .8) L.push({ k, t, v, f }); };
@@ -18,10 +18,10 @@
     return L.sort((a, b) => a.v.ok / a.v.n - b.v.ok / b.v.n);
   };
   V.me = m => {
-    const S = K.S, w = h('div', { cls: 'wrap' }), done = Object.keys(S.ex).filter(id => K.st(id) === 'ok').length, gold = LESSONS.filter((_, i) => K.lvStat(i + 1).done === 4).length, ses = LESSONS.reduce((s, _, i) => s + K.lvStat(i + 1).done, 0), str = K.streak(), nm = S.me.name.trim();
+    const S = K.S, w = h('div', { cls: 'wrap' }), done = Object.keys(S.ex).filter(id => K.st(id) === 'ok').length, gold = ORDER.filter(l => K.lvStat(l).done === 4).length, ses = ORDER.reduce((s, l) => s + K.lvStat(l).done, 0), str = K.streak(), nm = S.me.name.trim();
     K.stage(m, 'me', { size: 'mid', title: nm ? 'Góc của ' + nm : 'Của em', pose: done ? 'khen' : 'day', say: gold ? 'Em có ' + gold + ' đĩa vàng rồi. Nhìn bản đồ bên dưới, ô nào thấp thì mình ghé lại ô đó.' : done ? 'Em đã đạt ' + done + ' bài. Ô nào còn trống là chỗ mình ghé tiếp.' : 'Kết quả của em nằm hết ở đây. Làm bài đầu tiên đi rồi thầy ghi vào sổ.' });
     add(m, w); const hb = h('div', { cls: 'heat' });
-    add(w, h('section', {}, h('div', { cls: 'facts' }, [[done, 'bài đã đạt'], [ses, 'buổi đã xong, trên 60'], [str, 'ngày học liên tiếp'], [S.hist.length, 'lượt làm bài']].map(([a, b]) => h('div', {}, h('strong', {}, String(a)), h('span', {}, b))))),
+    add(w, h('section', {}, h('div', { cls: 'facts' }, [[done, 'bài đã đạt'], [ses, 'buổi đã xong, trên ' + ORDER.length * 4], [str, 'ngày học liên tiếp'], [S.hist.length, 'lượt làm bài']].map(([a, b]) => h('div', {}, h('strong', {}, String(a)), h('span', {}, b))))),
       h('section', {}, h('h2', {}, 'Tiến độ từng kỹ năng'), h('p', { cls: 'sub' }, 'Mỗi ô là một chặng, phần tô màu là số bài đã đạt. Bấm vào ô để luyện đúng chỗ đó.'), hb));
     if (K.cloud) add(w, K.cloud.panel());
     const wk = K.weak().slice(0, 8), due = K.due().length; add(w, h('section', {}, h('h2', {}, 'Điểm cần ôn'), wk.length ? wk.map(x => h('div', { cls: 'stat wk', 'data-k': x.k }, h('span', {}, x.t), h('div', { cls: 'bar' }, h('i', { style: 'width:' + 100 * x.v.ok / x.v.n + '%' })), h('small', {}, 'đúng ' + x.v.ok + '/' + x.v.n), btn('Luyện', x.f, 'sm'))) : h('p', { cls: 'sub' }, 'Chưa đủ dữ liệu, hoặc em đang làm tốt mọi dạng. Thầy sẽ liệt kê ở đây những quãng, hợp âm và hình tiết tấu em hay sai.'), due ? h('p', {}, 'Có ' + due + ' bài đến hạn ôn lại, xem ở trang Hôm nay.') : null));

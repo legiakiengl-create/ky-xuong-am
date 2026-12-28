@@ -159,8 +159,9 @@
   const N = { l: 6, a: 0, o: 4 }, hit = s => { const a = G.parseABC(s, 0); a.ev.forEach(e => { if (!e.r) e.n = { ...N }; }); return a; };
   // bài: {id, lv, k, name, tip, meter, bpm, bars, ev, ev2?, parts? (bốn câu nghe và gõ lại)}
   G.RX = {}; G.rhySet = lv => D[lv].map((_, i) => G.RX[lv + '.' + (i + 1)]);
-  Object.entries(D).forEach(([lv, L]) => L.forEach(([meter, bpm, name, tip, s], i) => {
+  const add = E => Object.entries(E).forEach(([lv, L]) => { D[lv] = L; L.forEach(([meter, bpm, name, tip, s], i) => {
     const base = { sig: 0, mode: 'maj', clef: 'sol', meter, bpm, lv: +lv, k: i + 1, id: 'tt:' + lv + '.' + (i + 1), name, tip, rx: true }, mk = x => { const [r, l] = x.split('||'), a = hit(r), b = l ? hit(l) : null; return { ...base, ev: a.ev, ev2: b && b.ev, bars: a.bars.length, sums: a.bars.concat(b ? b.bars : []) }; };
     const P = s.split(';').map(mk); G.RX[lv + '.' + (i + 1)] = P.length > 1 ? { ...P[0], parts: P, bars: 2, sums: P.flatMap(p => p.sums) } : P[0];
-  }));
+  }); });
+  add(D); G.addRX = add; // các chặng dấu hóa thêm bài từ dauhoa.js
 })(typeof window !== 'undefined' ? window : globalThis);

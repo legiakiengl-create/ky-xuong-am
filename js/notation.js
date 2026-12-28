@@ -1,6 +1,6 @@
 // Vẽ khuông nhạc bằng VexFlow; trả về vị trí nốt để đặt con trỏ và đường giọng hát.
 (function (G) {
-  const { T } = G, V = Vex.Flow, DUR = { 48: ['w', 0], 36: ['h', 1], 24: ['h', 0], 18: ['q', 1], 12: ['q', 0], 9: ['8', 1], 6: ['8', 0], 4: ['8', 0], 3: ['16', 0], 2: ['16', 0] };
+  const { T } = G, V = Vex.Flow, DUR = { 72: ['w', 1], 48: ['w', 0], 42: ['h', 2], 36: ['h', 1], 24: ['h', 0], 21: ['q', 2], 18: ['q', 1], 12: ['q', 0], 9: ['8', 1], 6: ['8', 0], 4.5: ['16', 1], 4: ['8', 0], 3: ['16', 0], 2: ['16', 0], 1.5: ['32', 0], .75: ['64', 0] };
   const COL = { dung: 'var(--good)', lech: 'var(--warn)', sai: 'var(--bad)', mat: 'var(--mute)', caodo: 'var(--bad)', tiettau: 'var(--warn)', chinhta: 'var(--warn)', thieu: 'var(--bad)', thua: 'var(--bad)', sel: 'var(--hot)' };
   const KEY = n => 'cdefgab'[n.l] + ({ '-2': 'bb', '-1': 'b', 0: 'n', 1: '#', 2: '##' })[n.a] + '/' + n.o;
   // chia ô nhịp; nốt tràn vạch bị đánh dấu over
@@ -8,11 +8,13 @@
   // o: {st:{i:trạng thái}, st2, marks:{i:chữ}, marks2, syl:{i:âm tiết}, sel, voice, onNote(voice,i), rhythm, names: tên từng dòng nhạc, nums: đánh số ô nhịp kể từ số này, free: không ghi số chỉ nhịp}; e.c = mảng nốt của hợp âm; rhythm + ev2 = hai tay, mỗi tay một dòng
   function draw(box, p, o = {}) {
     box.textContent = ''; box.classList.add('score');
-    const W = Math.max(o.plain ? 120 : o.rhythm ? 220 : 280, box.clientWidth), k = W < 560 ? .84 : 1, w = W / k, M = T.METERS[p.meter].bar, voices = p.ev2 ? [p.ev, p.ev2] : [p.ev], VB = voices.map(v => toBars(v, M, p.bars)), n = Math.max(...VB.map(b => b.length));
+    const W = Math.max(o.plain ? 120 : o.rhythm ? 220 : 280, box.clientWidth), M = T.METERS[p.meter].bar, voices = p.ev2 ? [p.ev, p.ev2] : [p.ev], VB = voices.map(v => toBars(v, M, p.bars)), n = Math.max(...VB.map(b => b.length));
     const need = []; for (let b = 0; b < n; b++) need.push(Math.max(...VB.map(v => { const x = v[b] || []; return Math.max(64, 26 + x.reduce((s, e) => s + (e.d <= 4 ? 25 : e.d <= 9 ? 31 : 37) + (!e.r && e.n.a !== T.sigAcc(p.sig, e.n.l) ? 9 : 0), 0)); })));
     const duo = o.rhythm && voices.length > 1, head = o.plain ? 2 : o.rhythm ? 40 : 52 + Math.abs(p.sig) * 11, headT = o.plain || o.free ? 0 : 24, sys = []; let c = [], sw = head + headT;
+    // màn hình hẹp mà ô nhịp dày nốt (12/8, bốn nhóm móc kép) thì thu nhỏ khuông nhạc thêm một chút cho nốt khỏi chồng nhau
+    const k = W < 560 ? Math.max(.66, Math.min(.84, W / (head + (voices.length > 1 ? 18 : 6) + .92 * Math.max(...need)))) : 1, w = W / k;
     for (let b = 0; b < n; b++) { if (c.length && (sw + need[b] > w - (voices.length > 1 ? 18 : 6) || c.length >= 4)) { sys.push(c); c = []; sw = head; } c.push(b); sw += need[b]; } if (c.length) sys.push(c);
-    const gapV = duo ? 64 : o.names ? 100 : 84, sh = duo ? 150 : o.rhythm ? (o.plain ? 84 : 92) : voices.length > 1 ? (o.names ? 228 : 206) : 114, geo = [], H = sys.length * sh + (o.rhythm && !o.plain ? 6 : 14);
+    const gapV = duo ? 64 : o.names ? 100 : 84, low = (o.marks || o.syl) && !o.rhythm && voices.length < 2 ? Math.max(0, ...p.ev.filter(e => !e.r).map(e => ((p.clef === 'fa' ? 18 : 30) - T.dia(e.n)) * 5 - 9)) : 0, /* nốt thấp dưới khuông: chừa chỗ cho chữ bên dưới */ sh = duo ? 150 : o.rhythm ? (o.plain ? 84 : 92) : voices.length > 1 ? (o.names ? 228 : 206) : 114 + low, geo = [], H = sys.length * sh + (o.rhythm && !o.plain ? 6 : 14);
     const R = new V.Renderer(box, V.Renderer.Backends.SVG); R.resize(W, H * k); const x = R.getContext(); x.scale(k, k); x.setFillStyle('currentColor'); x.setStrokeStyle('currentColor');
     const clef = vi => vi ? p.clef2 || 'fa' : p.clef; const pos = voices.map(() => []), rows = [], S = { fillStyle: 'currentColor', strokeStyle: 'currentColor' };
     sys.forEach((bs, si) => {
@@ -31,14 +33,19 @@
           const evs = VB[vi][b] || []; if (!evs.length) { vs.push(null); return; }
           const st = (vi ? o.st2 : o.st) || {}, ns = evs.map(e => {
             if (e.x) return new V.GhostNote({ duration: (DUR[e.d] || ['q'])[0], dots: (DUR[e.d] || [0, 0])[1] });
-            const whole = e.r && e.d === M && M < 48, [d, dots] = whole ? ['w', 0] : DUR[e.d] || ['q', 0], fa = !o.rhythm && clef(vi) === 'fa';
+            const whole = e.r && e.d === M && M !== 48, [d, dots] = whole ? ['w', 0] : DUR[e.d] || ['q', 0], fa = !o.rhythm && clef(vi) === 'fa';
             const s = new V.StaveNote({ clef: fa ? 'bass' : 'treble', keys: [e.r ? (d === 'w' && !o.rhythm ? (fa ? 'f/3' : 'd/5') : fa ? 'd/3' : 'b/4') : o.rhythm ? 'b/4' : KEY(e.n), ...(e.c ? e.c.slice(1).map(KEY) : [])], duration: d + (e.r ? 'r' : ''), dots, ...(whole ? { duration_override: new V.Fraction(e.d * V.RESOLUTION / 48, 1) } : {}), auto_stem: !o.rhythm, stem_direction: 1 });
-            if (dots) V.Dot.buildAndAttach([s], { all: true });
+            for (let q = 0; q < dots; q++) V.Dot.buildAndAttach([s], { all: true });
             const cl = e.over ? COL.sai : o.sel === e.i && (o.voice || 0) === vi ? COL.sel : COL[st[e.i]]; if (cl && st[e.i] !== 'dung' || e.over || o.sel === e.i && (o.voice || 0) === vi) s.setStyle({ fillStyle: cl, strokeStyle: cl }); else if (cl) s.setStyle({ fillStyle: cl, strokeStyle: cl }); else s.setStyle(S);
             return s;
           });
           const v = new V.Voice({ num_beats: 4, beat_value: 4 }).setMode(V.Voice.Mode.SOFT), tup = []; for (let i = 0; i < evs.length; i++) if ((evs[i].d === 4 || evs[i].d === 2) && evs[i + 2] && evs[i + 1].d === evs[i].d && evs[i + 2].d === evs[i].d) { tup.push(new V.Tuplet(ns.slice(i, i + 3), { num_notes: 3, notes_occupied: 2 })); i += 2; }
-          v.addTickables(ns); if (!o.rhythm) V.Accidental.applyAccidentals([v], T.VEXKEY[p.sig]);
+          // nốt nối từ ô nhịp trước (cùng dòng): dấu hóa theo dấu nối sang nên không in lại
+          const e0 = evs[0], pe = bi && !e0.r && voices[vi][e0.i - 1], keep = pe && pe.tie && !pe.r && pe.n.a === e0.n.a && T.dia(pe.n) === T.dia(e0.n) ? ns.slice(1) : ns;
+          if (!o.rhythm && keep.length) V.Accidental.applyAccidentals([keep === ns ? v.addTickables(ns) : new V.Voice({ num_beats: 4, beat_value: 4 }).setMode(V.Voice.Mode.SOFT).addTickables(keep)], T.VEXKEY[p.sig]);
+          if (!v.getTickables().length) v.addTickables(ns);
+          // sau nốt nối đó, nốt cùng chỗ trở lại theo hóa biểu thì nhắc dấu cho khỏi nhầm
+          if (keep !== ns) { const own = T.sigAcc(p.sig, e0.n.l), j = e0.n.a === own ? -1 : evs.findIndex((e, q) => q && !e.r && T.dia(e.n) === T.dia(e0.n)); if (j > 0 && evs[j].n.a === own) ns[j].addModifier(new V.Accidental({ '-2': 'bb', '-1': 'b', 0: 'n', 1: '#', 2: '##' }[own]), 0); }
           // nối đuôi theo phách: 3/8 và 6/8 theo nhóm ba móc đơn, nhịp khác theo nốt đen; dấu lặng và nốt từ đen trở lên ngắt nhóm
           const G1 = /8$/.test(p.meter) ? 18 : 12, beams = []; let q0 = 0, gr = -1, rn = []; const end = () => { if (rn.length > 1) beams.push(new V.Beam(rn, !o.rhythm)); rn = []; };
           evs.forEach((e, j) => { const g = Math.floor(q0 / G1); if (e.r || e.d >= 12 || g !== gr) end(); gr = g; if (!e.r && e.d < 12 && !e.over) rn.push(ns[j]); q0 += e.d; }); end();

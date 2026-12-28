@@ -1,13 +1,13 @@
 // Lõi của app: lưu trữ, dựng phần tử, sổ điểm từng bài tập, buổi học và điều hướng. Các màn hình nằm trong view-*.js.
 (function () {
-  const W = window, { T, Au, Gen, LEVELS, LESSONS, SONGS, BOOK, RX, kin, scene, icon, disc } = W, K = W.K = { V: {} };
+  const W = window, { T, Au, Gen, LEVELS, LESSONS, ORDER, SONGS, BOOK, RX, kin, scene, icon, disc } = W, K = W.K = { V: {} };
   const $ = K.$ = (s, r = document) => r.querySelector(s);
 
   // ---------- Lưu trữ: luôn nằm trên máy người học; có đăng nhập thì cloud.js đồng bộ thêm ----------
   const DEF = {
-    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, oct: 0, kit: 'jazz', bed: true, syl: true, volGo: 100, volNen: 100, mic: '', sach: '' },
-    ui: { tab: 'home', lv: 1, open: null, ses: null, at: 0, sk: 'tt', lym: 'bai', ttm: 'bo', ttk: 1, xam: 'sach', gk: 'gam', gi: 0, tam: 'cau', ck: 'cn', ci: 1, nghe: 'hat', cham: false, de: 1, gaf: 'bo', gak: 1, bpms: {}, bars: 8, clef: 'sol', seed: 2, met: true, form: 'don', dir: 'rand' },
-    me: { name: '', date: '', from: 1, per: 5, set: false }, ex: {}, rhy: {}, hist: [], iv: {}, ear: {}, done: {}, song: {}, de: {}, fin: {}, mine: [], draft: null
+    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, dau: 0, oct: 0, kit: 'jazz', bed: true, syl: true, volGo: 100, volNen: 100, mic: '', sach: '' },
+    ui: { tab: 'home', lv: 1, open: null, ses: null, at: 0, sk: 'tt', lym: 'bai', ttm: 'bo', ttk: 1, xam: 'sach', gk: 'gam', gi: 0, tam: 'cau', ck: 'cn', ci: 1, nghe: 'hat', cham: false, de: 1, gaf: 'bo', gak: 1, bpms: {}, bars: 8, clef: 'sol', seed: 2, met: true, form: 'don', dir: 'rand', ban: 'chang', dau: 0, dk: 0, loc: 'chang' },
+    me: { name: '', date: '', from: 1, per: 5, acc: 7, set: false }, ex: {}, rhy: {}, hist: [], iv: {}, ear: {}, done: {}, song: {}, de: {}, fin: {}, mine: [], draft: null
   };
   let S = structuredClone(DEF); const KEY = 'ky-xuong-am';
   function merge(o) { for (const k in DEF) if (o[k] !== undefined && o[k] !== null) S[k] = Array.isArray(DEF[k]) ? (Array.isArray(o[k]) ? o[k] : []) : typeof DEF[k] === 'object' && DEF[k] ? { ...DEF[k], ...o[k] } : o[k]; }
@@ -50,7 +50,7 @@
   // tên giọng gọn: "Đô trưởng", không kèm ký hiệu
   const key = K.key = (s, m) => T.keyName(s, m, S.set.en).replace(/ \(.*/, '');
   // nhịp /8 đếm theo móc đơn nên ghi tốc độ theo móc đơn
-  K.tempo = (m, b) => /8$/.test(m) ? 'móc đơn = ' + b * 2 : 'đen = ' + b;
+  K.tempo = (m, b) => /8$/.test(m) ? 'móc đơn = ' + b * 2 : m === '2/2' ? 'trắng = ' + Math.round(b / 2) : 'đen = ' + b;
   K.desc = p => T.keyName(p.sig, p.mode, S.set.en) + ', nhịp ' + p.meter;
   K.micErr = e => e.name === 'NotAllowedError' ? 'Chưa dùng được micro. Hãy cho phép micro khi được hỏi. Nếu đang mở bên trong app khác như Zalo hay Facebook, em mở trang này bằng Safari hoặc Chrome nhé.' : e.name === 'NotFoundError' ? 'Không tìm thấy micro trên máy này.' : 'Không mở được micro.';
 
@@ -84,9 +84,9 @@
   };
   const st = K.st = id => { const e = S.ex[id]; return !e || !e.n ? '' : e.b >= PASS ? 'ok' : 'try'; };
   const byNo = new Map(SONGS.map(s => [String(s.no), s])); K.song = no => byNo.get(String(no));
-  const book = K.srcOf = s => 'bài ' + s.num + ', ' + BOOK[s.book];
-  const SB = { B: 'Quyển 1', A: 'Giáo trình' }; const LABEL = /^(Lặng (đen|đơn)|Hai bè|Móc (đơn|kép)|Khóa Fa|Nhịp 3\/4|Các nốt|Đảo phách|Nghịch phách|Biến âm)/, named = K.named = s => !!s.title && !LABEL.test(s.title);
-  K.songTitle = s => named(s) ? s.title : 'Bài ' + s.num + ', ' + SB[s.book];
+  const book = K.srcOf = s => 'bài ' + s.num + ', ' + BOOK[s.book] + (s.tr ? ' (đổi hóa biểu)' : '');
+  const SB = K.SB = { B: 'Quyển 1', A: 'Giáo trình', D1: 'Danhauser 1', D2: 'Danhauser 2', D3: 'Danhauser 3' }; const LABEL = /^(Lặng (đen|đơn)|Hai bè|Móc (đơn|kép)|Khóa Fa|Nhịp 3\/4|Các nốt|Đảo phách|Nghịch phách|Biến âm)/, named = K.named = s => !!s.title && !LABEL.test(s.title);
+  K.songTitle = s => (named(s) ? s.title : 'Bài ' + s.num + ', ' + SB[s.book]) + (s.tr ? ', đổi hóa biểu' : '');
   // mã bài -> thông tin hiển thị: {id, k: kỹ năng, lv, t: tên, s: mô tả, m: số phút}
   K.info = id => {
     const p = String(id).split(':'), lv = +p[1];
@@ -95,7 +95,7 @@
     if (p[0] === 'tt') { const r = RX[p[1]]; return { id, k: 'tt', lv: r.lv, t: r.name, s: 'Bài tiết tấu ' + r.k + ', nhịp ' + r.meter + ', ' + K.tempo(r.meter, r.bpm), m: [3, 3, 4, 6, 4, 6, 5, 5][r.k - 1] }; }
     if (p[0] === 'rb') { const r = W.RHY.find(x => x.no === lv); return r && { id, k: 'tt', lv: K.rhyLv(lv), t: 'Bài tập tiết tấu số ' + lv, s: BOOK.A + ', nhịp ' + r.meter, m: 5 }; }
     if (p[0] === 'gam') { const L = LEVELS[lv - 1], q = L.keys[(+p[3] || 0) % L.keys.length]; return { id, k: 'xa', lv, t: Gen.PATTERNS[p[2]] + ' ' + key(q[0], q[1]), s: 'Đọc thành tiếng tên nốt, giữ phách đều', m: 3, gam: 1 }; }
-    if (p[0] === 'xa') { const s = byNo.get(p[1]); return s && { id, k: 'xa', lv: s.level, t: K.songTitle(s), s: (named(s) ? 'Bài ' + s.num + ' ' + SB[s.book] + ', ' : s.title ? s.title.replace(/:.*/, '') + ', ' : '') + key(s.sig, s.mode) + ', nhịp ' + s.meter + ', ' + s.bars + ' ô nhịp', m: s.bars <= 8 ? 4 : s.bars <= 16 ? 6 : 8 }; }
+    if (p[0] === 'xa') { const s = byNo.get(p[1]), o = s && s.tr !== undefined && byNo.get(String(s.tr)); return s && { id, k: 'xa', lv: s.level, t: K.songTitle(s), s: (named(s) ? 'Bài ' + s.num + ' ' + SB[s.book] + ', ' : s.title ? s.title.replace(/:.*/, '') + ', ' : '') + (o ? 'từ ' + key(o.sig, o.mode) + ' sang ' : '') + key(s.sig, s.mode) + ', nhịp ' + s.meter + ', ' + s.bars + ' ô nhịp', m: s.bars <= 8 ? 4 : s.bars <= 16 ? 6 : 8 }; }
     if (p[0] === 'xg') return { id, k: 'xa', lv, t: 'Thị tấu số ' + p[2], s: 'Bài lạ 8 ô nhịp, nhìn 60 giây rồi hát', m: 5 };
     if (p[0] === 'ta') return { id, k: 'ta', lv, t: 'Đề thẩm âm số ' + p[2], s: '12 câu: nốt, quãng, tiết tấu, câu nhạc, đoạn nhạc', m: 14 };
     if (K.KIND[p[0]]) { const [l, k] = p[1].split('.').map(Number), P = K.phr(p[0], l)[k - 1]; return P && { id, k: 'ta', lv: l, t: K.KIND[p[0]] + ' số ' + k, s: 'Nghe, hát lại, đối chứng bản nhạc. Nhịp ' + P.meter, m: { nn: 2, cn: 4, dn: 6 }[p[0]] }; }
@@ -103,17 +103,24 @@
   };
   // ---------- Nguồn bài: câu trích từ bài trong hai giáo trình ----------
   K.songsOf = lv => SONGS.filter(s => s.level === lv);
+  // kho câu trích của 15 chặng đầu chỉ lấy từ hai giáo trình gốc, để số thứ tự các bài thẩm âm, ghi âm em đã làm không bị xê dịch
+  const old2 = K.sgk = s => s.book === 'A' || s.book === 'B'; K.srcSongs = lv => SONGS.filter(s => s.level === lv && (lv > 15 || old2(s)));
   K.slice = (p, a, b) => { const M = T.METERS[p.meter].bar, cut = ev => { const r = ev.filter(e => e.t >= a * M && e.t < b * M).map(e => ({ ...e, t: e.t - a * M })); if (r.length) delete r[r.length - 1].tie; return r; }; return { ...p, ev: cut(p.ev), ev2: p.ev2 ? cut(p.ev2) : null, bars: b - a }; };
   // cắt mọi câu n ô nhịp thỏa điều kiện ok(q, notes); bỏ câu bắt đầu giữa một nốt nối
-  const pools = {}; K.pool = (name, lv, n, step, ok, src) => { const k = name + lv + ':' + n; return pools[k] = pools[k] || (src || K.songsOf(lv)).flatMap(s => { const o = [], M = T.METERS[s.meter].bar; for (let a = 0; a + n <= s.bars; a += step) { const q = K.slice(s, a, a + n), pv = s.ev.filter(e => e.t < a * M).pop(), N = q.ev.filter(e => !e.r); if ((pv && pv.tie) || !N.length || !ok(q, N, s, a)) continue; o.push({ ...q, ev2: null, from: a }); } return o; }); };
+  const pools = {}; K.pool = (name, lv, n, step, ok, src) => { const k = name + lv + ':' + n; return pools[k] = pools[k] || (src || K.srcSongs(lv)).flatMap(s => { const o = [], M = T.METERS[s.meter].bar; for (let a = 0; a + n <= s.bars; a += step) { const q = K.slice(s, a, a + n), pv = s.ev.filter(e => e.t < a * M).pop(), N = q.ev.filter(e => !e.r); if ((pv && pv.tie) || !N.length || !ok(q, N, s, a)) continue; o.push({ ...q, ev2: null, from: a }); } return o; }); };
   // mã viết gọn trong giáo án -> mã đầy đủ
   K.full = (lv, t) => { const p = t.split(':'); return p[0] === 'ly' ? 'ly:' + lv + (p[1] ? ':doc' : '') : p[0] === 'tt' ? 'tt:' + lv + '.' + p[1] : p[0] === 'gam' ? 'gam:' + lv + ':' + p[1] + ':' + (p[2] || 0) : p[0] === 'xg' ? 'xg:' + lv + ':' + p[1] : p[0] === 'ta' ? 'ta:' + lv + ':' + p[1] : p[0] === 'ga' || K.KIND[p[0]] ? p[0] + ':' + lv + '.' + p[1] : t; };
   K.ses = (lv, i) => { const x = LESSONS[lv - 1].ses[i]; return { lv, i, name: x[0], goal: x[1], ids: x[2].map(t => K.full(lv, t)) }; };
   // buổi học coi là xong khi đã làm hết bài và đạt ít nhất 3/4 số bài; bài chưa đạt chuyển sang phần Ôn lại
   K.sesStat = (lv, i) => { const a = K.ses(lv, i).ids, ok = a.filter(x => st(x) === 'ok').length, tried = a.filter(x => st(x)).length; return { n: a.length, ok, tried, done: !!S.fin[lv + ':' + i] || tried === a.length && ok >= a.length * .75, pct: 100 * ok / a.length }; };
   K.lvStat = lv => { const a = [0, 1, 2, 3].map(i => K.sesStat(lv, i)); return { done: a.filter(x => x.done).length, pct: a.reduce((s, x) => s + x.pct, 0) / 4, ses: a }; };
-  K.cur = () => { const from = Math.max(1, Math.min(15, S.me.from || 1)); for (let l = from; l <= 15; l++) for (let i = 0; i < 4; i++) if (!K.sesStat(l, i).done) return { lv: l, i }; for (let l = 1; l < from; l++) for (let i = 0; i < 4; i++) if (!K.sesStat(l, i).done) return { lv: l, i }; return null; };
-  K.remain = () => { let n = 0; for (let l = S.me.from || 1; l <= 15; l++) for (let i = 0; i < 4; i++) if (!K.sesStat(l, i).done) n++; return n; };
+  // thứ tự học: số hiện trên màn hình (no) khác mã chặng, vì các chặng dấu hóa thêm vào trước phần luyện đề
+  K.no = lv => LEVELS[lv - 1].no; K.next = lv => { const P = K.way(), i = P.indexOf(lv); return i < 0 ? P.find(l => K.no(l) > K.no(lv)) || null : P[i + 1] || null; };
+  // đường học của em: bỏ những chặng nhiều dấu hóa hơn đề thi
+  K.way = () => { const n = S.me.acc || 7; return ORDER.filter(l => l < 16 || Math.abs(LEVELS[l - 1].sig) <= n); };
+  const ahead = () => { const P = K.way(), k = Math.max(0, P.indexOf(LEVELS[(S.me.from || 1) - 1] ? S.me.from || 1 : 1)); return [P.slice(k), P.slice(0, k)]; };
+  K.cur = () => { for (const l of ahead().flat()) for (let i = 0; i < 4; i++) if (!K.sesStat(l, i).done) return { lv: l, i }; return null; };
+  K.remain = () => ahead()[0].reduce((n, l) => n + [0, 1, 2, 3].filter(i => !K.sesStat(l, i).done).length, 0);
   // ôn lại giãn cách: điểm càng thấp càng gặp lại sớm
   K.due = () => { const t = dayNo(day()); return Object.entries(S.ex).filter(([id, e]) => e.n && !/:doc$/.test(id) && !(id.startsWith('xa:') && !byNo.has(id.slice(3)))).map(([id, e]) => { const w = e.s < PASS ? 1 : e.s < 85 ? 3 : e.s < 95 ? 7 : 16, o = t - dayNo(e.d) - w; return { id, s: e.s, o }; }).filter(x => x.o >= 0).sort((a, b) => a.s - b.s || b.o - a.o).map(x => x.id).filter(id => { try { return !!K.info(id); } catch (e) { return false; } }); };
   K.left = () => { if (!/^\d{4}-\d\d-\d\d$/.test(S.me.date)) return null; const n = dayNo(S.me.date) - dayNo(day()); return n >= 0 ? n : null; };
@@ -125,9 +132,9 @@
   K.track = (id, f, o = {}) => { const x = K.info(id); if (!x) return null; const e = S.ex[id]; return h('li', { 'data-k': x.k }, h('button', { type: 'button', cls: o.cur ? 'cur' : '', 'aria-current': o.cur ? 'step' : null, onclick: () => f(id) }, h('span', { cls: 'chip' }, ic(x.k === 'thi' ? 'thithu' : x.k, 23)), h('span', {}, h('b', {}, x.t), h('small', {}, x.s + (e && e.self ? '. Em tự chấm.' : ''))), h('span', { cls: 'min' }, o.note || x.m + ' phút'), badge(id))); };
   K.shelf = (list, cur, f) => { const B = list.map(x => h('button', { type: 'button', 'aria-pressed': String(x.id === cur), title: x.t || null, onclick: () => f(x) }, String(x.n))), up = () => list.forEach((x, i) => { const s = st(x.id), e = S.ex[x.id]; B[i].className = s; B[i].setAttribute('aria-label', (x.t || 'Bài ' + x.n) + (s ? ', điểm cao nhất ' + ten(e.b) : ', chưa làm')); }); up(); shelves.push(up); return h('div', { cls: 'shelf', role: 'group' }, B); };
   K.disc = (...a) => svg(disc(...a));
-  K.lvSel = f => K.sel('lv', 'Chặng', LEVELS.map(l => [l.id, l.id + '. ' + LESSONS[l.id - 1].short]), S.ui.lv, v => { Object.assign(S.ui, { lv: +v, mine: null, seed: K.seed(), gseed: 0, rseed: 0, flt: '' }); if (f) f(+v); save(); K.refresh(); }, 'wide');
+  K.lvSel = f => K.sel('lv', 'Chặng', ORDER.map(l => [l, K.no(l) + '. ' + LESSONS[l - 1].short]), S.ui.lv, v => { Object.assign(S.ui, { lv: +v, mine: null, seed: K.seed(), gseed: 0, rseed: 0, flt: '' }); if (f) f(+v); save(); K.refresh(); }, 'wide');
   // mở một bài trong trang luyện tập tương ứng
-  K.goto = id => { const x = K.info(id), p = id.split(':'), u = S.ui; if (!x) return; u.ses = null; u.open = null; if (id !== 'thi') u.lv = x.lv; if (p[0] === 'ly') u.lym = p[2] ? 'bai' : 'hoi'; if (p[0] === 'tt') { u.ttm = 'bo'; u.ttk = RX[p[1]].k; } if (p[0] === 'rb') { u.ttm = 'sach'; u.ttn = +p[1]; } if (p[0] === 'gam') { u.xam = 'gam'; u.gk = p[2]; u.gi = +p[3] || 0; } if (p[0] === 'xa') { u.xam = 'sach'; u.no = byNo.get(p[1]).no; u.flt = ''; } if (p[0] === 'xg') { u.xam = 'moi'; u.xgk = +p[2]; } if (p[0] === 'ta') { u.tam = 'de'; u.de = +p[2]; } if (K.KIND[p[0]]) { u.tam = 'cau'; u.ck = p[0]; u.ci = +p[1].split('.')[1]; } if (p[0] === 'ga') { u.gaf = 'bo'; u.gak = +p[1].split('.')[1]; } u.mine = null; save(); K.go(x.k); };
+  K.goto = id => { const x = K.info(id), p = id.split(':'), u = S.ui; if (!x) return; u.ses = null; u.open = null; if (id !== 'thi') u.lv = x.lv; if (p[0] === 'ly') u.lym = p[2] ? 'bai' : 'hoi'; if (p[0] === 'tt') { u.ttm = 'bo'; u.ttk = RX[p[1]].k; } if (p[0] === 'rb') { u.ttm = 'sach'; u.ttn = +p[1]; } if (p[0] === 'gam') { u.xam = 'gam'; u.gk = p[2]; u.gi = +p[3] || 0; } if (p[0] === 'xa') { u.xam = 'sach'; u.no = byNo.get(p[1]).no; u.flt = ''; u.loc = 'chang'; } if (p[0] === 'xg') { u.xam = 'moi'; u.xgk = +p[2]; } if (p[0] === 'ta') { u.tam = 'de'; u.de = +p[2]; } if (K.KIND[p[0]]) { u.tam = 'cau'; u.ck = p[0]; u.ci = +p[1].split('.')[1]; } if (p[0] === 'ga') { u.gaf = 'bo'; u.gak = +p[1].split('.')[1]; } u.mine = null; save(); K.go(x.k); };
 
   // ---------- Điều hướng ----------
   const MAIN = [['home', 'Hôm nay', 'homnay'], ['path', 'Lộ trình', 'lotrinh'], ['lt', 'Luyện tập', 'luyentap'], ['thi', 'Thi thử', 'thithu'], ['me', 'Của em', 'cuaem']], SKK = Object.keys(K.SK);

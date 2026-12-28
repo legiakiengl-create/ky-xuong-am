@@ -1,0 +1,28 @@
+// Theo số dấu hóa: chọn từ không dấu tới bảy dấu thăng, bảy dấu giáng; xem hóa biểu, hai giọng, gam, chặng học và bài hát của hóa biểu đó.
+(function () {
+  const { h, add, btn, ibtn, track } = K, { T, Au, Gen, Score2: Staff, LEVELS, LESSONS, SONGS, DAU } = window, nm = n => K.nm(n);
+  const SIGS = K.SIGS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7], cnt = {}; SONGS.forEach(s => { cnt[s.sig] = (cnt[s.sig] || 0) + 1; });
+  K.songsBySig = s => SONGS.filter(x => x.sig === s);
+  // độ khó ước lượng của một bài: dài, dày nốt ngắn, nhảy xa, nhiều biến âm
+  const kho = new Map(), hard = s => { if (!kho.has(s)) { const W = T.sound(s.ev), n = W.length, mv = W.slice(1).map((e, i) => Math.abs(T.midi(e.n) - T.midi(W[i].n))); kho.set(s, n / 40 + 4 * W.filter(e => e.d < 6).length / n + mv.filter(x => x > 4).length / n * 5 + 8 * W.filter(e => e.n.a !== T.sigAcc(s.sig, e.n.l)).length / n + (s.clef === 'fa' ? .8 : 0)); } return kho.get(s); };
+  // tên gọn cho màn hình hẹp: Fa♯, Si♭
+  const gon = n => (K.S.set.en ? T.EN : T.VN)[n.l] + ({ 1: '♯', '-1': '♭' }[n.a] || ''), ten2 = (n, t) => [h('span', { cls: 'dai' }, nm(n) + t), h('span', { cls: 'ngan', 'aria-hidden': 'true' }, gon(n) + t)];
+  K.sigName = s => (s ? K.hoaBieu(s, 1) : 'Không dấu') + ': ' + K.key(s, 'maj') + ', ' + K.key(s, 'min');
+  K.sigSel = f => K.sel('dau', 'Số dấu hóa', SIGS.map(s => [s, K.sigName(s) + ' (' + cnt[s] + ' bài)']), K.S.ui.dau || 0, v => { Object.assign(K.S.ui, { dau: +v, flt: '' }); K.save(); if (f) f(+v); else K.refresh(); }, 'wide');
+  const pct = s => { const L = DAU[s]; return L.reduce((a, l) => a + K.lvStat(l).pct, 0) / L.length; }, gold = s => DAU[s].every(l => K.lvStat(l).done === 4);
+  // một giọng: gam trên khuông, hợp âm chủ, nghe và đọc gam có chấm
+  function giong(s, m) {
+    const lv = DAU[s].find(l => LEVELS[l - 1].keys.some(k => k[0] === s && k[1] === m)) || DAU[s][0], ki = LEVELS[lv - 1].keys.findIndex(k => k[0] === s && k[1] === m), mn = m === 'min', g = Gen.scale('gam', s, m, 'ht', 'sol'), up = K.slice(g, 0, 2), d = h('div'), b = T.dia({ ...T.tonic(s, m), o: 4 }), Q = up.ev.map(e => e.n), tri = (k, up7) => [0, 2, 4].map(i => { const n = T.fromDia(b + k + i, s); if (up7 && (k + i) % 7 === 6) n.a++; return nm(n); }).join(', ');
+    K.onDraw(d, () => Staff.draw(d, up, { marks: Object.fromEntries(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'I'].map((x, i) => [i, x])) }));
+    return h('div', { cls: 'giong' }, h('h3', {}, T.keyName(s, m, K.S.set.en)), h('p', { cls: 'sub' }, 'Hợp âm chủ ' + tri(0) + '. ' + (mn ? 'Dạng hòa âm nâng bậc VII thành ' + nm(Q[6]) + '.' : 'Âm dẫn là ' + nm(Q[6]) + '.')), d, h('div', { cls: 'row' }, ibtn('play', 'Nghe gam', () => { K.halt(); Au.events(g.ev, Au.now() + .1, 104); }, 'sm'), btn('Hợp âm I – IV – V – I', () => { K.halt(); Au.cadence(g, Au.now() + .1, true); }, 'sm'), ki < 0 ? null : ibtn('mic', 'Đọc gam, có chấm', () => K.goto('gam:' + lv + ':gam:' + ki), 'sm')));
+  }
+  K.dauHoa = w => {
+    const u = K.S.ui, s = SIGS.includes(u.dau) ? u.dau : 0, set = v => { u.dau = v; K.save(); K.refresh(); };
+    const one = v => h('button', { type: 'button', cls: 'dh', id: 'dh' + v, 'aria-pressed': String(v === s), 'aria-label': K.sigName(v) + ', ' + cnt[v] + ' bài hát', onclick: () => set(v) }, K.disc(Math.abs(v), pct(v), { gold: gold(v) }), h('b', {}, ten2(T.tonic(v, 'maj'), '')), h('small', {}, ten2(T.tonic(v, 'min'), ' thứ'))), hang = (sg, t) => h('div', { cls: 'hang' }, h('h3', {}, t), h('div', { cls: 'day' }, [1, 2, 3, 4, 5, 6, 7].map(n => one(n * sg))));
+    const L = K.songsBySig(s), org = L.filter(x => !x.tr), show = [...(org.length > 4 ? org : L)].sort((a, b) => (K.st('xa:' + a.no) === 'ok') - (K.st('xa:' + b.no) === 'ok') || !!a.tr - !!b.tr || hard(a) - hard(b)).slice(0, 5), done = L.filter(x => K.st('xa:' + x.no) === 'ok').length, o = s > 0 ? s - 7 : s + 7;
+    add(w, h('section', { cls: 'dhs' }, h('div', { cls: 'hang khong' }, one(0), h('p', {}, h('b', {}, 'Mỗi hóa biểu là hai giọng'), 'Tên lớn là giọng trưởng, tên nhỏ là giọng thứ song song. Vòng màu là phần em đã đạt.')), hang(1, 'Dấu thăng'), hang(-1, 'Dấu giáng')),
+      h('section', { 'aria-live': 'polite' }, h('h2', {}, s ? K.hoaBieu(s, 1) : 'Không dấu hóa'), h('p', {}, s ? (s > 0 ? T.SHARPS : T.FLATS).slice(0, Math.abs(s)).map(l => nm({ l, a: Math.sign(s) })).join(', ') + '. ' + (Math.abs(s) > 3 && Math.abs(s) < 7 ? 'Dễ nhớ hơn: chỉ ' + (s > 0 ? T.SHARPS : T.FLATS).slice(Math.abs(s)).sort().map(l => nm({ l, a: 0 })).join(', ') + ' là không ' + (s > 0 ? 'thăng' : 'giáng') + '. ' : '') + (o ? 'Viết cùng chỗ trên khuông với ' + K.key(o, 'maj') + ', ' + K.hoaBieu(o, 1) + '.' : 'Viết cùng chỗ trên khuông với Đô trưởng.') : 'Mọi nốt giữ nguyên tên, không thăng, không giáng.'), h('div', { cls: 'two' }, giong(s, 'maj'), giong(s, 'min'))),
+      h('section', { cls: 'cols' }, h('div', {}, h('h2', {}, 'Bài hát, đã đạt ' + done + '/' + L.length), h('ul', { cls: 'tracks' }, show.map(x => track('xa:' + x.no, K.goto))), h('div', { cls: 'row' }, ibtn('xa', 'Mở cả ' + L.length + ' bài', () => { Object.assign(u, { xam: 'sach', loc: 'dau', dau: s, flt: '', no: show[0].no }); K.save(); K.tab('xa'); }, 'go'))),
+        h('div', {}, h('h2', {}, DAU[s].length > 1 ? 'Các chặng học' : 'Chặng học'), h('ul', { cls: 'chd' }, DAU[s].map(l => { const x = K.lvStat(l); return h('li', {}, h('button', { type: 'button', onclick: () => { u.open = l; u.lv = l; K.save(); K.go('path'); } }, K.disc(K.no(l), x.pct, { gold: x.done === 4 }), h('span', {}, h('b', {}, LESSONS[l - 1].short), h('small', {}, LEVELS[l - 1].name + '. ' + (x.done ? 'Xong ' + x.done + '/4 buổi.' : 'Bốn buổi học.'))))); })))));
+  };
+})();

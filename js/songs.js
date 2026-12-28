@@ -1,6 +1,6 @@
 // Bài chép từ "Đọc âm nhạc – Quyển 1" (Nguyễn Minh Khôi, Nhạc viện TP.HCM). Đợt chép sau nằm trong songs2.js.
 // Ký hiệu kiểu ABC, đơn vị = móc đơn: C D E F G A B = quãng tám 1, c d e = quãng tám 2, dấu phẩy = thấp hơn một quãng tám.
-// z = dấu lặng, x = phần trống của nhịp lấy đà, (3 = chùm ba, ^ thăng, = bình, - dấu nối trường độ.
+// z = dấu lặng, x = phần trống của nhịp lấy đà, (3 = chùm ba, ^ thăng, ^^ thăng kép, _ giáng, __ giáng kép, = bình, / = móc kép, // = móc tam, /// = móc tư, - dấu nối trường độ (dấu hóa theo sang nốt được nối).
 (function (G) {
   const { T } = G;
   const TP = { an: ['Thong thả (Andante)', 72], anti: ['Vừa phải (Andantino)', 76], mo: ['Vừa phải (Moderato)', 84], al: ['Hơi nhanh (Allegretto)', 96], alg: ['Nhanh, sôi nổi (Allegro)', 112], alm: ['Nhanh vừa (Allegro moderato)', 104], ad: ['Chậm (Adagio)', 60], ch: ['Chậm rãi, khoan thai (Andante)', 66], cb: ['Linh hoạt (con brio)', 104], cm: ['Nhịp nhàng, hoạt bát (con moto)', 96], do: ['Đau thương (Doloroso)', 72], gi: ['Vui thú (Giocoso)', 92], tr: ['Bình tĩnh (Tranquillo)', 72], me: ['Theo nhịp vũ minuetto (Tempo di minuetto)', 96], va: ['Theo nhịp valse (Tempo di valse)', 112], vi: ['Nhanh, hoạt bát (Vivo)', 120], ma: ['Nhịp hành khúc (Tempo di marcia)', 100], mz: ['Theo nhịp mazurka (Tempo di mazurka)', 112], no: ['', 88] };
@@ -81,16 +81,16 @@
     [311, 14, 2, 'maj', '3/4', 'mo', 'Stephen Foster (1826–1864)', 'Giấc mơ đẹp', '(3dcdA2F2|(3E^DEB4|(3AcB(3BAG(3GFE|F6|(3dcdA2F2|(3E^DEB4|(3AcB(3BAG(3GFE|D6|(3AGEC2B2|(3BAFD4|(3dcdB2e3/d/|(3cdBA4|(3dcdA2F2|(3E^DEB4|(3AcB(3BAG(3GFE|F6|(3Bcdd2AF|(3GFED2d2', null, null, 72]
   ];
   function parse(abc, sig) {
-    const ev = [], bars = []; let t = 0;
+    const ev = [], bars = []; let t = 0, q = null; // q: nốt liền trước, để dấu hóa theo dấu nối sang ô nhịp sau
     abc.split('|').forEach(b => {
-      const acc = {}, t0 = t; let tr = 0; const re = /(\(3)?([\^_=]*)([A-Ga-gzx])([,']*)(\d*)(\/?)(-?)/g; let m, used = 0;
+      const acc = {}, t0 = t; let tr = 0; const re = /(\(3)?(\^\^|__|[\^_=])?([A-Ga-gzx])([,']*)(\d*)(\/{0,3})(-?)/g; let m, used = 0;
       while ((m = re.exec(b))) {
-        used += m[0].length; if (m[1]) tr = 3; let d = (m[5] ? +m[5] : 1) * 6 / (m[6] ? 2 : 1); const e = { t };
+        used += m[0].length; if (m[1]) tr = 3; let d = (m[5] ? +m[5] : 1) * 6 / 2 ** m[6].length; const e = { t };
         if (tr) { d = d * 2 / 3; tr--; e.trip = true; }
         e.d = d;
         if (m[3] === 'z' || m[3] === 'x') { e.r = true; if (m[3] === 'x') e.x = true; }
-        else { const up = m[3] === m[3].toUpperCase(), l = 'CDEFGAB'.indexOf(m[3].toUpperCase()), o = (up ? 4 : 5) - (m[4].match(/,/g) || []).length, k = l + ':' + o; if (m[2]) acc[k] = m[2] === '^' ? 1 : m[2] === '_' ? -1 : 0; e.n = { l, a: k in acc ? acc[k] : T.sigAcc(sig, l), o }; }
-        if (m[7]) e.tie = true; ev.push(e); t += d;
+        else { const up = m[3] === m[3].toUpperCase(), l = 'CDEFGAB'.indexOf(m[3].toUpperCase()), o = (up ? 4 : 5) - (m[4].match(/,/g) || []).length + (m[4].match(/'/g) || []).length, k = l + ':' + o; if (m[2]) acc[k] = { '^^': 2, '^': 1, '=': 0, _: -1, __: -2 }[m[2]]; e.n = { l, a: k in acc ? acc[k] : q && q.tie && q.n.l === l && q.n.o === o ? q.n.a : T.sigAcc(sig, l), o }; }
+        if (m[7]) e.tie = true; ev.push(e); q = e.r ? null : e; t += d;
       }
       if (used !== b.length) throw new Error('Không đọc được: ' + b); bars.push(t - t0);
     });
@@ -98,13 +98,20 @@
   }
   // hàng: số, cấp, hóa biểu, thể, nhịp, tốc độ (khóa trong TP, có thể kèm số ♩=, hoặc [chữ, số]), tác giả, tên, bè 1, bè 2, khóa, ♩=
   function make(r) {
-    const a = parse(r[8], r[2]), b = r[9] ? parse(r[9], r[2]) : null, isA = typeof r[0] === 'string'; let tx = '', q = 76, fix = false;
+    const a = parse(r[8], r[2]), b = r[9] ? parse(r[9], r[2]) : null, ma = String(r[0]).match(/^(A|D\d-)?(\d+)(\w?)$/), bk = !ma[1] ? 'B' : ma[1][0] === 'A' ? 'A' : ma[1].slice(0, 2), so = +ma[2]; let tx = '', q = 76, fix = false;
     if (Array.isArray(r[5])) [tx, q] = r[5]; else if (r[5]) { const m = r[5].match(/^([a-z]+)(\d*)$/), t = TP[m[1]]; if (!t) throw new Error('Thiếu tốc độ ' + r[5]); tx = TX[r[0]] || t[0]; q = t[1]; if (m[2]) { q = +m[2]; fix = true; tx += ', ♩ = ' + q; } }
-    return { no: r[0], num: isA ? +r[0].slice(1) : r[0], book: isA ? 'A' : 'B', level: r[1], sig: r[2], mode: r[3], meter: r[4], tempo: tx, bpm: r[11] || (!fix && /8$/.test(r[4]) ? Math.round(q * .8) : q), author: r[6], title: r[7], ev: a.ev, ev2: b && b.ev, clef: r[10] || 'sol', clef2: 'sol', bars: a.bars.length, sums: a.bars.concat(b ? b.bars : []), seed: isA ? 9000 + +r[0].slice(1) : r[0], song: true };
+    return { no: r[0], num: ma[3] ? so + ma[3] : so, ord: so, book: bk, level: r[1], sig: r[2], mode: r[3], meter: r[4], tempo: tx, bpm: r[11] || (!fix && /8$/.test(r[4]) ? Math.round(q * .8) : q), author: r[6], title: r[7], ev: a.ev, ev2: b && b.ev, clef: r[10] || 'sol', clef2: 'sol', bars: a.bars.length, sums: a.bars.concat(b ? b.bars : []), seed: { A: 9000, B: 0, D1: 21000, D2: 22000, D3: 23000 }[bk] + so, song: true };
   }
-  G.BOOK = { B: 'Đọc âm nhạc, Quyển 1', A: 'Giáo trình Xướng âm' };
+  G.BOOK = { B: 'Đọc âm nhạc, Quyển 1', A: 'Giáo trình Xướng âm', D1: 'Solfège des Solfèges, Tập 1', D2: 'Solfège des Solfèges, Tập 2', D3: 'Solfège des Solfèges, Tập 3' };
+  const RANK = Object.keys(G.BOOK), sort = () => G.SONGS.sort((x, y) => x.level - y.level || !!x.tr - !!y.tr || RANK.indexOf(x.book) - RANK.indexOf(y.book) || x.ord - y.ord || (x.num < y.num ? -1 : 1));
   G.SONGS = R.map(make);
-  G.addSongs = rows => { G.SONGS.push(...rows.map(make)); G.SONGS.sort((x, y) => x.level - y.level || (x.book < y.book ? 1 : x.book > y.book ? -1 : 0) || x.num - y.num); };
+  G.addSongs = rows => { G.SONGS.push(...rows.map(make)); sort(); };
+  // bài dịch giọng: [số bài gốc, chặng, hóa biểu mới, số bậc xê dịch]; bài gốc 7 dấu khác biệt thì nốt nằm nguyên chỗ trên khuông (xê dịch 0)
+  G.addShift = rows => {
+    const by = new Map(G.SONGS.map(s => [String(s.no), s]));
+    rows.forEach(([no, level, sig, d = 0]) => { const s = by.get(String(no)), mv = ev => ev && ev.map(e => e.r ? { ...e } : { ...e, n: T.shift(e.n, s.sig, sig, d) }); G.SONGS.push({ ...s, no: s.no + 'k' + (sig < 0 ? 'f' : 's') + Math.abs(sig), level, sig, ev: mv(s.ev), ev2: mv(s.ev2), tr: s.no, d, seed: s.seed + 40000 + (sig + 7) * 3000 }); });
+    sort();
+  };
   G.DICT = []; // bài ghi âm in sẵn trong giáo trình
   G.addDict = rows => rows.forEach(([no, level, mode, meter, name, abc]) => { const a = parse(abc, 0); G.DICT.push({ no, level, mode, meter, name, sig: 0, clef: 'sol', bpm: 72, ev: a.ev, sums: a.bars, bars: a.bars.length, seed: 'G' + no }); });
   // Bài tập tiết tấu số 1–12 (13–17 nằm trong songs2.js) của Giáo trình Xướng âm (Trần Tiến Dũng)

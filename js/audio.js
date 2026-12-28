@@ -56,11 +56,11 @@
   function stop() { live.forEach(n => { try { n.onended = null; n.stop(0); n.disconnect(); } catch (e) { } }); live = []; }
   const spt = bpm => 60 / bpm / 12;
   function events(ev, t0, bpm, from = 0, to = 1e9, v, tr = 0) { const s = spt(bpm); T.sound(ev).forEach(e => { if (e.t >= from && e.t < to) note(T.midi(e.n) + tr, t0 + (e.t - from) * s, e.d * s, v); }); }
-  const mid = meter => meter === '4/4' ? 24 : meter === '6/8' ? 18 : -1;
+  const mid = meter => ({ '4/4': 24, '2/2': 24, '6/8': 18, '12/8': 36, '6/4': 36 })[meter] || -1;
   // đếm phách: phách mạnh có tiếng gỗ, các phách còn lại là hi-hat khép nhẹ
-  function metro(meter, t0, bpm, bars, v = 1, snd = 'vanh') { const M = T.METERS[meter], u = M.sub || M.beat, s = spt(bpm), md = mid(meter); for (let t = 0; t < bars * M.bar; t += u) { const p = t % M.bar, w = t0 + t * s; if (!p) hit(snd, w, v * .8, 0, 1); else if (p === md) hit(snd, w, v * .42, 0, 1); hit('hat', w, v * (!p ? .3 : M.sub && p % 18 ? .28 : .5), 0, 1); } }
+  function metro(meter, t0, bpm, bars, v = 1, snd = 'vanh') { const M = T.METERS[meter], u = M.sub || M.tick || M.beat, s = spt(bpm), md = mid(meter); for (let t = 0; t < bars * M.bar; t += u) { const p = t % M.bar, w = t0 + t * s; if (!p) hit(snd, w, v * .8, 0, 1); else if (p === md) hit(snd, w, v * .42, 0, 1); hit('hat', w, v * (!p ? .3 : p % M.beat ? .28 : .5), 0, 1); } }
   // nhịp nền: hi-hat khép nhẹ từng phách, trống lớn chạm khẽ ở phách mạnh; lite: chỉ hi-hat, dùng cho bài hai tay
-  function bed(meter, t0, bpm, bars, v = 1, lite) { const M = T.METERS[meter], u = M.sub || M.beat, s = spt(bpm), md = mid(meter); for (let t = 0; t < bars * M.bar; t += u) { const p = t % M.bar, w = t0 + t * s; hit('hat', w, v * (!p ? .55 : M.sub && p % 18 ? .22 : .38), 0, 1); if (lite) continue; if (!p) hit('kick', w, v, 0, 1); else if (p === md) hit('kick', w, v * .55, 0, 1); } }
+  function bed(meter, t0, bpm, bars, v = 1, lite) { const M = T.METERS[meter], u = M.sub || M.tick || M.beat, s = spt(bpm), md = mid(meter); for (let t = 0; t < bars * M.bar; t += u) { const p = t % M.bar, w = t0 + t * s; hit('hat', w, v * (!p ? .55 : p % M.beat ? .22 : .38), 0, 1); if (lite) continue; if (!p) hit('kick', w, v, 0, 1); else if (p === md) hit('kick', w, v * .55, 0, 1); } }
   // hợp âm chủ (thứ hòa thanh dùng bậc V trưởng) để xác lập giọng
   function cadence(p, t0, full) {
     const t = T.tonic(p.sig, p.mode); let r = T.midi({ ...t, o: 4 }); if (r > 67) r -= 12; if (p.clef === 'fa') r -= 12;

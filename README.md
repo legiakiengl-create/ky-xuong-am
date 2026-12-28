@@ -1,11 +1,12 @@
 # Ký Xướng Âm
 
-App luyện thi nhạc viện bằng tiếng Việt, chạy ngay trong trình duyệt. Thầy Jazz Kin dẫn người học qua 15 chặng, 60 buổi: nhạc lý, tiết tấu, xướng âm, thẩm âm, ghi âm, rồi thi thử.
+App luyện thi nhạc viện bằng tiếng Việt, chạy ngay trong trình duyệt. Thầy Jazz Kin dẫn người học qua 26 chặng, 104 buổi: nhạc lý, tiết tấu, xướng âm, thẩm âm, ghi âm, rồi thi thử. Đủ các hóa biểu từ không dấu tới 7 dấu thăng và 7 dấu giáng, cả giọng trưởng lẫn giọng thứ.
 
-- 394 bài xướng âm, hát vào micro và được chấm từng nốt
-- 660 câu nhạc và đoạn nhạc thẩm âm dài 2, 4, 8 ô nhịp, có bản nhạc đối chứng
-- 120 bài tiết tấu, gõ bằng tiếng trống jazz và woodblock thu thật
-- 150 đề thẩm âm, 150 câu nhạc lý, lịch học theo ngày thi
+- 650 bài xướng âm, hát vào micro và được chấm từng nốt: 525 bài chép từ sách, 125 bài đổi hóa biểu để đủ bài cho các giọng nhiều dấu
+- 1.136 câu nhạc và đoạn nhạc thẩm âm dài 2, 4, 8 ô nhịp, có bản nhạc đối chứng
+- 208 bài tiết tấu, gõ bằng tiếng trống jazz và woodblock thu thật
+- 260 đề thẩm âm, 260 câu nhạc lý, lịch học theo ngày thi
+- Tìm bài theo chặng hoặc theo số dấu hóa
 - Đăng nhập bằng Google, tiến độ tự sao lưu và đồng bộ giữa các máy
 - Hình trang sách in đi kèm từng bài
 
@@ -48,21 +49,33 @@ Mỗi người là một tài liệu `hocvien/{uid}`, gồm tên đặt trong ap
 
 ## Hình trang sách
 
-Thư mục `sach/` chứa 148 trang của hai giáo trình, đã khóa bằng mã mở sách (AES-GCM) vì repo công khai còn sách thì có bản quyền. Người học nhập mã một lần trong app là xem được mọi trang. Mã không nằm trong repo này.
+Thư mục `sach/` chứa 148 trang của hai giáo trình tiếng Việt, đã khóa bằng mã mở sách (AES-GCM) vì repo công khai còn sách thì có bản quyền. Người học nhập mã một lần trong app là xem được mọi trang. Mã không nằm trong repo này.
+
+88 trang của *Solfège des Solfèges* (các tệp `sach/d*.webp`) là sách in năm 1891, đã hết bản quyền, nên để mở.
+
+## Bài đổi hóa biểu
+
+Sách rất ít bài có 5, 6, 7 dấu hóa. App lấy bài của giọng cùng chỗ trên khuông rồi đổi hóa biểu: ví dụ bài Son trưởng (1 dấu thăng) thành Son giáng trưởng (6 dấu giáng). Nốt nằm nguyên chỗ, mọi âm lên hoặc xuống nửa cung, dấu hóa bất thường được viết lại cho đúng. Mỗi bài như vậy đều ghi rõ là đổi từ bài nào.
+
+## Bài chép từ Danhauser
+
+Các bài trong `js/songs3.js` do máy đọc từ bản quét rồi soát lại. Nốt hoa mỹ nhỏ, sắc thái và ô nghỉ dành cho đàn đệm được bỏ; đoạn có hai lần kết thì giữ lần sau. Thấy ô nào khác sách thì sửa thẳng chuỗi nốt của bài đó, ký hiệu ghi ở đầu `js/songs.js`.
 
 ## Các tệp chính
 
 | Tệp | Nội dung |
 | --- | --- |
-| `js/levels.js`, `js/lessons.js` | 15 chặng và 60 buổi học |
-| `js/songs.js`, `js/songs2.js` | Bài xướng âm chép từ hai giáo trình |
+| `js/levels.js`, `js/lessons.js` | 15 chặng đầu và 60 buổi học |
+| `js/dauhoa.js` | 11 chặng từ 2 dấu giáng tới 7 dấu hóa, thứ tự các chặng, danh sách bài đổi hóa biểu |
+| `js/songs.js`, `js/songs2.js` | Bài xướng âm chép từ hai giáo trình tiếng Việt |
+| `js/songs3.js` | 131 bài chép từ *Solfège des Solfèges*, ba tập |
 | `js/phrases.js` | Câu nhạc, đoạn nhạc thẩm âm soạn riêng cho app |
 | `js/rhythm.js`, `js/quiz.js` | Bài tiết tấu và câu hỏi nhạc lý |
 | `js/scoring.js` | Dò giọng hát theo bài, chấm điểm hát và gõ |
 | `js/audio.js`, `js/drums.js` | Phát âm thanh, các bộ tiếng gõ |
 | `js/samples.js`, `js/piano.js` | Tiếng trống, bộ gõ và piano thu thật |
 | `js/notation.js` | Khắc bản nhạc |
-| `js/view-*.js` | Từng trang của app |
+| `js/view-*.js` | Từng trang của app; `js/view-dau.js` là phần Theo số dấu hóa |
 | `js/voice.js`, `js/mic.js` | Nhận giọng hát từ micro, làm to bản nghe lại, thanh mức tiếng và phần Thử micro |
 | `js/cloud.js`, `js/merge.js` | Đăng nhập, đồng bộ và gộp tiến độ giữa các máy |
 | `js/firebase-config.js`, `firestore.rules` | Cấu hình Firebase và luật bảo vệ dữ liệu |
@@ -74,6 +87,7 @@ Thư mục `sach/` chứa 148 trang của hai giáo trình, đã khóa bằng m�
 ## Nguồn
 
 - Bài xướng âm và hình trang sách lấy từ *Đọc âm nhạc, Quyển 1* (Nguyễn Minh Khôi) và *Giáo trình Xướng âm* (Trần Tiến Dũng). Chủ dự án đã xin phép sử dụng. Bản quyền hai giáo trình thuộc về tác giả.
+- 131 bài và 88 trang sách lấy từ *Solfège des Solfèges*, Tập 1, 2, 3 (A. Danhauser, L. Lemoine, A. Lavignac; bản in 1891, đã hết bản quyền).
 - Khắc nhạc bằng [VexFlow](https://github.com/0xfe/vexflow) 4.2.5, giấy phép MIT, dùng phông nốt nhạc Bravura (SIL Open Font License 1.1).
 - Tiếng trống, bộ gõ và piano lấy từ [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) và [VCSL](https://github.com/sgossner/VCSL), giấy phép CC0. Chi tiết trong `js/samples-LICENSE.txt`.
 - Đăng nhập và lưu dữ liệu bằng [Firebase JS SDK](https://github.com/firebase/firebase-js-sdk) 13.5.1, giấy phép Apache 2.0 (`js/firebase-LICENSE.txt`), gói sẵn trong `js/firebase.js`.

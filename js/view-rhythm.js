@@ -3,12 +3,12 @@
   const { h, add, btn, ibtn, sel, chk, seg, svg, ic, say, mark, ten, V } = K, { T, Au, Score, Score2: Staff, Drum, Gen, RX, RHY, LESSONS, LEVELS, drumhead } = window;
   const RL = { 1: [1, 2], 2: [3, 4], 3: [10], 4: [7, 8, 9], 6: [5, 6], 10: [11, 12, 13, 14, 15, 16, 17] }; K.rhyLv = no => +Object.keys(RL).find(l => RL[l].includes(no)) || 1;
   // ---------- Âm tiết tiết tấu: ta, ti-ti, ti-ri-ti-ri, tim-ri, tri-o-la ----------
-  const LEN = { 48: 'ta-a-a-a', 36: 'ta-a-a', 24: 'ta-a', 18: 'ta-i', 12: 'ta', 9: 'tim', 6: 'ti' };
+  const LEN = { 72: 'ta-a-a-a-a-a', 48: 'ta-a-a-a', 42: 'ta-a-a-i', 36: 'ta-a-a', 24: 'ta-a', 21: 'ta-i', 18: 'ta-i', 12: 'ta', 9: 'tim', 6: 'ti', 4.5: 'tim', 1.5: 'ri' };
   K.syl = ev => { const o = {}; ev.forEach((e, i) => { if (e.r) return; const pv = ev[i - 1]; o[i] = pv && pv.tie ? '-i' : e.d === 4 ? ['tri', 'o', 'la'][Math.round(e.t % 12 / 4) % 3] : e.d === 2 ? ['tri', 'o', 'la'][Math.round(e.t % 6 / 2) % 3] : e.d === 3 ? (e.t / 3 % 2 ? 'ri' : 'ti') : LEN[e.d] || 'ta'; }); return o; };
   const read = ev => { const s = K.syl(ev); return ev.map((e, i) => e.r ? 'lặng' : s[i]).join(' '); };
   // chỉ giữ tiết tấu của một bài hát
   const flat = K.flat = q => ({ ...q, sig: 0, mode: 'maj', clef: 'sol', ev2: null, song: null, ev: q.ev.map(e => e.r ? e : { ...e, n: { l: 6, a: 0, o: 4 } }) });
-  K.rhyCut = (lv, sd, n) => { const P = K.pool('rhy', lv, n, 1, (q, N) => !q.ev.some(e => e.x || e.tie || e.d === 2) && N.length >= n * 1.5 && new Set(q.ev.map(e => e.d + '' + !!e.r)).size > 1); if (P.length < 6) return null; const q = P[sd % P.length]; return { ...flat(q), from: q.from, src: K.srcOf(q), bpm: Math.min(q.bpm, 80) }; };
+  K.rhyCut = (lv, sd, n) => { const P = K.pool('rhy', lv, n, 1, (q, N) => !q.ev.some(e => e.x || e.tie || e.d < 3) && N.length >= n * 1.5 && new Set(q.ev.map(e => e.d + '' + !!e.r)).size > 1); if (P.length < 6) return null; const q = P[sd % P.length]; return { ...flat(q), from: q.from, src: K.srcOf(q), bpm: Math.min(q.bpm, 80) }; };
   // ---------- Nhận xét theo loại nốt ----------
   const CAT = {
     phach: ['Nốt đầu phách', 'Gõ chân theo phách, để tay rơi xuống cùng lúc với chân.'], nua: ['Nốt ở nửa sau phách', 'Đếm "một và hai và", tay rơi đúng chữ "và".'], kep: ['Nốt móc kép', 'Đọc "ti-ri-ti-ri" cho đều vài lượt rồi mới gõ.'],
@@ -115,7 +115,7 @@
     const u = K.S.ui, lv = u.lv, mode = ['bo', 'chon', 'sach', 'moi'].includes(u.ttm) ? u.ttm : 'bo', set = o => { Object.assign(u, o); K.save(); K.refresh(); }, w = h('div', { cls: 'wrap' }), b = h('div');
     K.stage(m, 'tt', { size: 'mid', title: 'Tiết tấu', pose: 'trong', say: 'Chân giữ phách, tay gõ, miệng đọc âm tiết. Ba việc cùng lúc thì tiết tấu mới vào người.' });
     add(m, K.skills('tt'), add(w, h('div', { cls: 'ctl' }, K.lvSel()), seg([['bo', 'Bài của chặng'], ['chon', 'Nghe chọn hình'], ['sach', 'Trong giáo trình'], ['moi', 'Bài mới']], mode, v => set({ ttm: v }), 'Dạng bài tiết tấu'), b));
-    if (mode === 'bo') { const L = window.rhySet(lv), k = Math.max(1, Math.min(8, u.ttk || 1)), p = L[k - 1]; add(b, K.shelf(L.map(x => ({ n: x.k, id: x.id, t: 'Bài ' + x.k + ', ' + x.name })), p.id, x => set({ ttk: x.n })), h('h2', {}, p.name)); return K.rhythm(b, p, { id: p.id, next: () => { const e = k < 8 ? { ttk: k + 1 } : lv < 15 ? { ttk: 1, lv: lv + 1 } : { ttk: 1 }; Object.assign(u, e); K.save(); K.go('tt', true); scrollTo(0, 0); }, nextLabel: k < 8 ? 'Bài tiếp theo' : lv < 15 ? 'Sang chặng ' + (lv + 1) : 'Về bài 1' }); }
+    if (mode === 'bo') { const L = window.rhySet(lv), k = Math.max(1, Math.min(8, u.ttk || 1)), p = L[k - 1]; add(b, K.shelf(L.map(x => ({ n: x.k, id: x.id, t: 'Bài ' + x.k + ', ' + x.name })), p.id, x => set({ ttk: x.n })), h('h2', {}, p.name)); return K.rhythm(b, p, { id: p.id, next: () => { const e = k < 8 ? { ttk: k + 1 } : K.next(lv) ? { ttk: 1, lv: K.next(lv) } : { ttk: 1 }; Object.assign(u, e); K.save(); K.go('tt', true); scrollTo(0, 0); }, nextLabel: k < 8 ? 'Bài tiếp theo' : K.next(lv) ? 'Sang chặng ' + K.no(K.next(lv)) : 'Về bài 1' }); }
     if (mode === 'chon') return K.pick(b, lv);
     if (mode === 'sach') {
       const L = RL[lv] || [], cut = !!K.rhyCut(lv, 1, 4), cur = L.includes(u.ttn) ? u.ttn : u.ttn === 'trich' && cut ? 'trich' : L[0] || (cut ? 'trich' : null); if (!cur) return add(b, h('p', {}, 'Chặng này hai giáo trình không có bài tiết tấu riêng. Em dùng tám bài của chặng hoặc bài mới nhé.'));

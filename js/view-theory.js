@@ -1,9 +1,9 @@
 // Nhạc lý: bài giảng từng chặng (nghe được mọi ví dụ), 10 câu hỏi có giải thích, và hỏi nhanh không giới hạn.
 (function () {
-  const { h, add, btn, ibtn, seg, say, mark, ten, V } = K, { T, Au, Gen, Drum, Score2: Staff, LEVELS, LESSONS, QUIZ } = window, nm = n => K.nm(n);
+  const { h, add, btn, ibtn, seg, say, mark, ten, V } = K, { T, Au, Gen, Drum, Score2: Staff, LEVELS, LESSONS, QUIZ, DHLY } = window, nm = n => K.nm(n);
   const CN = { q: 'Nốt đen', h: 'Nốt trắng', 'h.': 'Trắng chấm dôi', ee: 'Hai móc đơn', 'q.e': 'Đen chấm dôi, móc đơn', 'e.s': 'Móc giật', ess: 'Kép sau', sse: 'Kép trước', ssss: 'Bốn móc kép', ses: 'Đảo phách móc kép', eqe: 'Đảo phách', 'eq.': 'Đảo phách, chấm dôi', trip: 'Chùm ba', qr: 'Lặng đen', er: 'Móc đơn, lặng đơn', re: 'Nghịch phách' };
   const NEW = { 1: ['q', 'h'], 2: ['ee', 'qr', 'er'], 3: ['q.e', 'ee'], 4: ['h.', 'q.e', 'ee'], 5: ['q', 'ee', 'q.e', 'er'], 6: ['q', 'ee', 'q.e', 'qr'], 7: ['q', 'ee', 'q.e', 'qr'], 8: ['q', 'ee', 'q.e', 'qr'], 9: ['q', 'ee', 'q.e', 'qr'], 10: ['ssss', 'sse', 'ess', 'e.s'], 11: ['trip', 'eqe', 'e.s', 'ess'], 12: ['eqe', 'e.s', 'ess', 'sse'], 13: ['ses', 'eq.', 'eqe', 'er'], 14: ['re', 'trip', 'ses', 'eq.'], 15: ['ses', 're', 'eqe', 'trip'] };
-  const MET = { '2/4': 'Hai phách, mỗi phách một nốt đen: mạnh, nhẹ.', '3/4': 'Ba phách, mỗi phách một nốt đen: mạnh, nhẹ, nhẹ.', '4/4': 'Bốn phách, mỗi phách một nốt đen: mạnh, nhẹ, mạnh vừa, nhẹ.', '3/8': 'Ba phách, mỗi phách một móc đơn: mạnh, nhẹ, nhẹ.', '6/8': 'Hai phách lớn, mỗi phách lớn ba móc đơn: móc đơn 1 mạnh, móc đơn 4 mạnh vừa.' };
+  const MET = { '2/4': 'Hai phách, mỗi phách một nốt đen: mạnh, nhẹ.', '3/4': 'Ba phách, mỗi phách một nốt đen: mạnh, nhẹ, nhẹ.', '4/4': 'Bốn phách, mỗi phách một nốt đen: mạnh, nhẹ, mạnh vừa, nhẹ.', '3/8': 'Ba phách, mỗi phách một móc đơn: mạnh, nhẹ, nhẹ.', '6/8': 'Hai phách lớn, mỗi phách lớn ba móc đơn: móc đơn 1 mạnh, móc đơn 4 mạnh vừa.', '2/2': 'Hai phách, mỗi phách một nốt trắng: mạnh, nhẹ. Trong sách in thường viết chữ C có gạch đứng.', '9/8': 'Ba phách lớn, mỗi phách lớn ba móc đơn: mạnh, nhẹ, nhẹ.', '12/8': 'Bốn phách lớn, mỗi phách lớn ba móc đơn: mạnh, nhẹ, mạnh vừa, nhẹ.', '6/4': 'Hai phách lớn, mỗi phách lớn ba nốt đen: mạnh, mạnh vừa.' };
   const MORE = {
     1: ['Số trên của số chỉ nhịp là số phách trong ô nhịp. Số dưới cho biết hình nốt làm một phách: 4 là nốt đen, 8 là móc đơn.', 'Một nốt tròn bằng hai nốt trắng, bằng bốn nốt đen. Mỗi dấu lặng dài bằng hình nốt cùng tên.', 'Khóa Son bắt đầu từ dòng hai, nên nốt trên dòng hai là Son. Đô nằm trên dòng kẻ phụ ngay dưới khuông.'],
     2: ['Một nốt đen bằng hai móc đơn. Móc đơn đứng một mình có một móc, đứng cạnh nhau thì nối bằng một vạch ngang.', 'Lặng đen nghỉ một phách, lặng đơn nghỉ nửa phách. Im tiếng nhưng phách vẫn chạy.', 'Đếm "một và hai và": chữ số rơi vào đầu phách, chữ "và" rơi vào nửa sau.', 'Quãng tính cả hai đầu: Đô lên Son là năm bậc, quãng 5 đúng.'],
@@ -22,6 +22,8 @@
     15: ['Thứ tự dấu giáng: Si, Mi, La, Rê, Son, Đô, Fa. Từ hai dấu giáng trở lên, dấu áp cuối là âm chủ giọng trưởng.', 'Ly điệu là ghé sang giọng khác rồi về ngay. Dấu hiệu thường gặp là một nốt biến âm làm âm dẫn. Chuyển điệu là ở lại giọng mới và kết ở đó.', 'Giọng họ hàng gần có hóa biểu giống nhau hoặc hơn kém một dấu.', 'Hợp âm bảy át là hợp âm bậc V thêm một quãng 3 thứ ở trên: Son, Si, Rê, Fa trong Đô trưởng.']
   };
   const FOCUS = ['Đi liền bậc và rải ba âm Đô, Mi, Son.', 'Phách đều, dấu lặng đủ dài.', 'Đếm đủ một phách rưỡi trước nốt móc đơn.', 'Phách một mạnh, hai phách sau nhẹ.', 'Nhớ Fa thăng, nghe âm dẫn hút về Son.', 'Phách ba mạnh vừa, lấy hơi giữa câu.', 'Tựa vào La, Đô, Mi. Son để tự nhiên.', 'Son thăng gần sát La, tránh hát thấp.', 'Đi lên nâng Fa, Son. Đi xuống trả về tự nhiên.', 'Chia phách làm bốn, đọc tiết tấu trước khi hát.', 'Chùm ba chia đều, đảo phách nhấn vào nốt rơi giữa phách.', 'Si giáng gần La, phân biệt với Si của Đô trưởng.', 'Hát nốt biến âm như âm dẫn của nốt sau nó.', 'Fa thăng và Đô thăng. Nhịp 6/8 đếm hai phách lớn.', 'Nghe ra giọng mới khi ly điệu, rồi về lại giọng chính.'];
+  // hóa biểu bằng lời: "3 dấu thăng (Fa thăng, Đô thăng, Son thăng)"
+  const HB = K.hoaBieu = (s, short) => s ? Math.abs(s) + ' dấu ' + (s > 0 ? 'thăng' : 'giáng') + (short ? '' : ' (' + (s > 0 ? T.SHARPS : T.FLATS).slice(0, Math.abs(s)).map(l => nm({ l, a: Math.sign(s) })).join(', ') + ')') : 'không có dấu thăng hoặc giáng';
   const kit = () => Drum.kit(K.S.set.kit).r, tri = (s, m, d = 0, ht) => { const b = T.dia({ ...T.tonic(s, m), o: 4 }) + d; return [0, 2, 4].map(i => { const n = T.fromDia(b + i, s); if (ht && (d + i) % 7 === 6) n.a++; return nm(n); }).join(', '); };
   // một nhóm tiết tấu: hình nốt, tên, âm tiết, bấm để nghe
   function cell(c) {
@@ -31,18 +33,24 @@
   // ---------- Bài giảng ----------
   K.lecture = (box, lv, o = {}) => {
     const L = LEVELS[lv - 1], forms = { tn: [['tn', 'tự nhiên']], ht: [['tn', 'tự nhiên'], ['ht', 'hòa âm (hòa thanh)']], gd: [['tn', 'tự nhiên'], ['ht', 'hòa âm (hòa thanh)'], ['gd', 'giai điệu']] }; Au.warm([kit(), 'hat', 'kick']);
-    add(box, say([h('p', {}, h('b', {}, 'Trọng tâm: '), FOCUS[lv - 1]), h('p', {}, 'Bấm nghe từng ví dụ rồi đọc theo. Chưa cần thuộc ngay, lát nữa mình gặp lại trong bài hát.')], 'day'));
+    const X = DHLY[lv]; add(box, say([h('p', {}, h('b', {}, 'Trọng tâm: '), X ? X.f : FOCUS[lv - 1]), h('p', {}, 'Bấm nghe từng ví dụ rồi đọc theo. Chưa cần thuộc ngay, lát nữa mình gặp lại trong bài hát.')], 'day'));
     add(box, h('h2', {}, 'Giọng')); if (lv === 15) add(box, h('ul', {}, L.keys.map(([s, m]) => h('li', {}, h('b', {}, T.keyName(s, m)), ': ' + Math.abs(s) + ' dấu ' + (s > 0 ? 'thăng' : 'giáng') + ', hợp âm chủ ' + tri(s, m) + '.'))));
     (lv === 15 ? [] : L.keys).forEach(([s, m]) => {
-      const t = T.tonic(s, m), mn = m === 'min', F = mn ? forms[L.minor || 'tn'] : [['', 'tự nhiên']], ht = mn && L.minor !== 'tn', hoa = s ? Math.abs(s) + ' dấu ' + (s > 0 ? 'thăng' : 'giáng') + ' (' + (s > 0 ? [3, 0, 4, 1].slice(0, s) : [6, 2, 5, 1].slice(0, -s)).map(l => nm({ l, a: Math.sign(s) })).join(', ') + ')' : 'không có dấu thăng hoặc giáng';
+      const t = T.tonic(s, m), mn = m === 'min', F = mn ? forms[L.minor || 'tn'] : [['', 'tự nhiên']], ht = mn && L.minor !== 'tn', hoa = HB(s);
       add(box, h('h3', { cls: 'key' }, T.keyName(s, m, K.S.set.en)), h('ul', {}, h('li', {}, 'Âm chủ là ' + nm(t) + '. Hóa biểu: ' + hoa + '.'), h('li', {}, 'Ba hợp âm chính: bậc I ' + tri(s, m) + '; bậc IV ' + tri(s, m, 3) + '; bậc V ' + tri(s, m, 4, ht) + (ht ? ' (đã nâng bậc VII)' : '') + '.'), mn ? h('li', {}, 'Song song với ' + K.key(s, 'maj') + ': cùng hóa biểu, khác âm chủ.') : null, mn && F.length > 1 ? h('li', {}, 'Dạng hòa âm nâng bậc VII nửa cung' + (F.length > 2 ? '. Dạng giai điệu nâng bậc VI và VII khi đi lên, đi xuống trở về tự nhiên' : '') + '.') : null));
       F.forEach(([f, n], fi) => { const g = Gen.scale('gam', s, m, f, 'sol'), up = K.slice(g, 0, 2), d = h('div'), Q = up.ev.map(e => e.n), gap = Q.slice(1).map((x, i) => ({ 1: '½', 2: '1', 3: '1½' })[T.midi(x) - T.midi(Q[i])]), RN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'I'];
         add(box, h('p', { cls: 'cap' }, nm(t) + (mn ? ' thứ ' + n : ' trưởng')), d, h('p', { cls: 'gap' }, 'Khoảng cách các bậc, tính bằng cung: ' + gap.join(' – ')), h('div', { cls: 'row' }, ibtn('play', 'Nghe gam', () => { K.halt(); Au.events(g.ev, Au.now() + .1, 100); }, 'sm'), fi === F.length - 1 ? btn('Nghe hợp âm I – IV – V – I', () => { K.halt(); Au.cadence(g, Au.now() + .1, true); }, 'sm') : null)); K.onDraw(d, () => Staff.draw(d, up, { marks: Object.fromEntries(RN.map((x, i) => [i, x])) })); });
     });
-    add(box, h('h2', {}, 'Nhịp'), L.meters.map(m => h('div', { cls: 'row' }, h('b', { cls: 'met' }, m), h('span', { cls: 'grow' }, MET[m]), ibtn('tt', 'Nghe phách', () => { K.halt(); const t = Au.now() + .12; Au.bed(m, t, 80, m === '3/8' ? 4 : 2, 1.5); }, 'sm'))),
-      h('h2', {}, 'Nhóm tiết tấu'), h('p', { cls: 'sub' }, 'Bấm vào từng hình để nghe tiếng gõ, miệng đọc theo âm tiết bên dưới.'), h('div', { cls: 'cells' }, (NEW[lv] || ['q', 'ee', 'q.e', 'qr']).map(cell)),
-      h('h2', {}, 'Ghi nhớ'), h('ul', {}, MORE[lv].map(x => h('li', {}, x))), K.book('L', lv), h('div', { cls: 'row' }, ibtn('check', K.st('ly:' + lv + ':doc') ? 'Đọc lại xong' : 'Đã đọc xong', () => { K.rec(o.id || 'ly:' + lv + ':doc', 100); if (o.next) o.next(); }, 'go')));
+    if (X) sister(box, L.sig);
+    add(box, h('h2', {}, 'Nhịp'), [...new Set([...L.meters, ...window.rhySet(lv).map(r => r.meter)])].map(m => h('div', { cls: 'row' }, h('b', { cls: 'met' }, m), h('span', { cls: 'grow' }, MET[m]), ibtn('tt', 'Nghe phách', () => { K.halt(); const t = Au.now() + .12; Au.bed(m, t, /^(2\/2|6\/4)$/.test(m) ? 132 : 80, m === '3/8' ? 4 : 2, 1.5); }, 'sm'))),
+      h('h2', {}, 'Nhóm tiết tấu'), h('p', { cls: 'sub' }, 'Bấm vào từng hình để nghe tiếng gõ, miệng đọc theo âm tiết bên dưới.'), h('div', { cls: 'cells' }, ((X && X.c) || NEW[lv] || ['q', 'ee', 'q.e', 'qr']).map(cell)),
+      h('h2', {}, 'Ghi nhớ'), h('ul', {}, (X ? X.m : MORE[lv]).map(x => h('li', {}, x))), K.book('L', lv), h('div', { cls: 'row' }, ibtn('check', K.st('ly:' + lv + ':doc') ? 'Đọc lại xong' : 'Đã đọc xong', () => { K.rec(o.id || 'ly:' + lv + ':doc', 100); if (o.next) o.next(); }, 'go')));
   };
+  // hai giọng viết cùng chỗ trên khuông, số dấu thăng và dấu giáng cộng lại bằng bảy
+  function sister(box, s) {
+    const o = s > 0 ? s - 7 : s + 7, A = K.key(s, 'maj'), B = K.key(o, 'maj'), n = Math.abs(s), k = Math.abs(o), row = q => { const g = Gen.scale('gam', q, 'maj', null, 'sol'), up = K.slice(g, 0, 2), d = h('div'); K.later(() => K.onDraw(d, () => Staff.draw(d, up)), 0); return h('div', { cls: 'proof' }, h('b', {}, K.key(q, 'maj') + ', ' + HB(q, 1)), d, ibtn('play', 'Nghe', () => { K.halt(); Au.events(up.ev, Au.now() + .1, 112); }, 'sm')); };
+    add(box, h('h2', {}, 'Cùng chỗ trên khuông'), h('p', {}, o ? A + ' và ' + B + ' viết giống hệt nhau, chỉ khác hóa biểu: ' + n + ' cộng ' + k + ' bằng 7. Em đọc quen giọng này thì đã đọc được nửa giọng kia.' : A + ' viết giống hệt ' + B + ', chỉ thêm ' + HB(s, 1) + '. Đọc như ' + B + ', mọi nốt ' + (s > 0 ? 'cao' : 'thấp') + ' hơn nửa cung.'), h('div', { cls: 'proofs' }, row(s), row(o)));
+  }
   // ---------- 10 câu hỏi của chặng ----------
   K.quiz = (box, lv, o = {}) => {
     const Q = K.shuf(QUIZ[lv].map((q, i) => i)), body = h('div'), wrong = []; let i = 0, ok = 0; const res = Q.map(() => null); add(box, body);
@@ -61,7 +69,7 @@
     K.stage(m, 'ly', { size: 'mid', title: 'Nhạc lý', pose: 'day', say: 'Lý thuyết vừa đủ để hát và chép cho đúng. Câu nào sai, thầy giải thích ngay tại chỗ.' });
     add(m, K.skills('ly'), add(w, md === 'nhanh' ? null : h('div', { cls: 'ctl' }, K.lvSel()), seg([['bai', 'Bài giảng'], ['hoi', '10 câu của chặng'], ['nhanh', 'Hỏi nhanh']], md, v => set({ lym: v }), 'Phần nhạc lý'), b));
     if (md === 'bai') return K.lecture(b, lv, { id: 'ly:' + lv + ':doc', next: () => set({ lym: 'hoi' }) });
-    if (md === 'hoi') return K.quiz(b, lv, { id: 'ly:' + lv, next: lv < 15 ? () => set({ lym: 'bai', lv: lv + 1 }) : null, nextLabel: 'Sang chặng ' + (lv + 1) });
+    if (md === 'hoi') return K.quiz(b, lv, { id: 'ly:' + lv, next: K.next(lv) ? () => set({ lym: 'bai', lv: K.next(lv) }) : null, nextLabel: K.next(lv) ? 'Sang chặng ' + K.no(K.next(lv)) : '' });
     add(b, say('Quãng, hóa biểu, giọng song song, hợp âm ba. Hỏi bao nhiêu cũng có, giống phần vấn đáp kiến thức.', 'nghi')); K.earQuiz(b, 'ly', 15);
   };
 })();

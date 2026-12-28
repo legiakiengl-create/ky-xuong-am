@@ -37,7 +37,7 @@
     if (dia(a) > dia(b) || (dia(a) === dia(b) && midi(a) > midi(b))) { lo = b; hi = a; }
     const steps = dia(hi) - dia(lo), semi = midi(hi) - midi(lo), num = steps + 1;
     const s = steps % 7, d = semi - 12 * Math.floor(steps / 7) - BASE[s], perfect = PERF.includes(s + 1);
-    const q = perfect ? ({ '-1': 'giảm', 0: 'đúng', 1: 'tăng' })[d] : ({ '-2': 'giảm', '-1': 'thứ', 0: 'trưởng', 1: 'tăng' })[d];
+    const q = perfect ? ({ '-2': 'giảm kép', '-1': 'giảm', 0: 'đúng', 1: 'tăng', 2: 'tăng kép' })[d] : ({ '-3': 'giảm kép', '-2': 'giảm', '-1': 'thứ', 0: 'trưởng', 1: 'tăng', 2: 'tăng kép' })[d];
     return { num, semi, q: q || 'khác', name: num + ' ' + (q || '?') };
   }
   const CHORDS = {
@@ -48,7 +48,10 @@
     trTN: ['Trưởng tự nhiên', [0, 2, 4, 5, 7, 9, 11, 12]], trHT: ['Trưởng hòa âm', [0, 2, 4, 5, 7, 8, 11, 12]],
     thTN: ['Thứ tự nhiên', [0, 2, 3, 5, 7, 8, 10, 12]], thHT: ['Thứ hòa âm', [0, 2, 3, 5, 7, 8, 11, 12]], thGD: ['Thứ giai điệu', [0, 2, 3, 5, 7, 9, 11, 12]]
   };
-  const METERS = { '2/4': { bar: 24, beat: 12, beats: 2 }, '3/4': { bar: 36, beat: 12, beats: 3 }, '4/4': { bar: 48, beat: 12, beats: 4 }, '3/8': { bar: 18, beat: 18, beats: 1, sub: 6 }, '6/8': { bar: 36, beat: 18, beats: 2, sub: 6 } };
+  const METERS = { '2/4': { bar: 24, beat: 12, beats: 2 }, '3/4': { bar: 36, beat: 12, beats: 3 }, '4/4': { bar: 48, beat: 12, beats: 4 }, '3/8': { bar: 18, beat: 18, beats: 1, sub: 6 }, '6/8': { bar: 36, beat: 18, beats: 2, sub: 6 },
+    '2/2': { bar: 48, beat: 24, beats: 2, tick: 12 }, '9/8': { bar: 54, beat: 18, beats: 3, sub: 6 }, '12/8': { bar: 72, beat: 18, beats: 4, sub: 6 }, '6/4': { bar: 72, beat: 36, beats: 2, tick: 12 } };
+  // dịch giọng: giữ nguyên bậc và khoảng nâng, hạ của dấu hóa bất thường, chỉ đổi hóa biểu; d = số bậc xê dịch trên khuông (0: nốt nằm nguyên chỗ)
+  const shift = (n, s1, s2, d) => { const k = dia(n) + d, l = ((k % 7) + 7) % 7; return { l, a: sigAcc(s2, l) + n.a - sigAcc(s1, n.l), o: Math.floor(k / 7) }; };
   function rng(seed) { let s = seed >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  G.T = { SEMI, VN, EN, Q, midi, dia, freq, toMidi, cents, fromDia, sigAcc, tonic, nm, ger, keyName, sound, VEXKEY, interval, CHORDS, SCALES, METERS, rng };
+  G.T = { SEMI, VN, EN, Q, midi, dia, freq, toMidi, cents, fromDia, sigAcc, tonic, nm, ger, keyName, sound, VEXKEY, interval, CHORDS, SCALES, METERS, rng, shift, SHARPS, FLATS };
 })(typeof window !== 'undefined' ? window : globalThis);

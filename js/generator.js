@@ -13,14 +13,14 @@
     if (M.sub) { for (let i = 0; i < M.beats; i++) out.push(...pickW(r, cells.includes('ssss') ? COMP : COMP.slice(0, 3))); return out; }
     let pos = 0;
     while (pos < M.bar) {
-      const left = M.bar - pos, two = left >= 24 && (meter !== '4/4' || pos % 24 === 0);
+      const left = M.bar - pos, two = left >= 24 && (!/^(4\/4|2\/2)$/.test(meter) || pos % 24 === 0);
       const opt = cells.filter(c => { const s = sum(CELL[c]); return s <= left && (s < 24 || two) && !(first && pos === 0 && CELL[c][0] < 0); }).map(c => [c, WEIGHT[c]]);
       const c = CELL[pickW(r, opt)]; out.push(...c); pos += sum(c);
     }
     return out;
   }
-  const FINAL = { '2/4': [[24], [12, -12]], '3/4': [[36], [24, -12]], '4/4': [[48], [24, 12, -12], [36, -12]], '3/8': [[18]], '6/8': [[36], [18, 12, -6]] };
-  const HALF = { '2/4': [[24], [12, 12]], '3/4': [[36], [24, 12]], '4/4': [[24, 24], [36, 12]], '3/8': [[18]], '6/8': [[36], [18, 18]] };
+  const FINAL = { '2/4': [[24], [12, -12]], '3/4': [[36], [24, -12]], '4/4': [[48], [24, 12, -12], [36, -12]], '3/8': [[18]], '6/8': [[36], [18, 12, -6]], '2/2': [[48], [24, 12, -12], [36, -12]], '9/8': [[36, -18], [18, 18, -18]], '12/8': [[36, -36], [36, 18, -18]], '6/4': [[36, -36], [36, 24, -12]] };
+  const HALF = { '2/4': [[24], [12, 12]], '3/4': [[36], [24, 12]], '4/4': [[24, 24], [36, 12]], '3/8': [[18]], '6/8': [[36], [18, 18]], '2/2': [[24, 24], [36, 12]], '9/8': [[36, 18], [18, 36]], '12/8': [[36, 36], [36, 18, 18]], '6/4': [[36, 36], [36, 24, 12]] };
 
   // hòa âm từng ô nhịp: bậc của hợp âm (0 = I); 'D' = át của át, 'S6' = át của vi/VI
   function harmony(r, bars, maj, chrom) {
@@ -73,7 +73,7 @@
             if (ht && pg === 6 && mv !== 1 && mv !== 0) continue;
             if (ht && pg === 5 && mv === 1) continue;
             const pr = rz(prev, pg, prevBar), iv = T.interval(pr, rz(d, g, b)).q;
-            if (iv === 'tăng' || iv === 'giảm' || iv === 'khác') continue;
+            if (/tăng|giảm|khác/.test(iv)) continue;
             if (maj && pr.a > T.sigAcc(sig, pr.l) && !(mv === 1 || mv === 0 || (H[prevBar] === 'D' && am <= 2 && pos < M.bar))) continue;
             if (!mv && run >= 3) continue;
             w = [.45, 6, 1.8, .8, .6, .3, .12, .25][am];
@@ -119,7 +119,7 @@
     let same = 1;
     for (let i = 1; i < ns.length; i++) {
       const a = ns[i - 1].n, b = ns[i].n, iv = T.interval(a, b), st = Math.abs(T.dia(a) - T.dia(b));
-      if (iv.q === 'tăng' || iv.q === 'giảm' || iv.q === 'khác') err.push('quãng ' + iv.name);
+      if (/tăng|giảm|khác/.test(iv.q)) err.push('quãng ' + iv.name);
       if (st > L.leap) err.push('nhảy xa');
       same = T.midi(a) === T.midi(b) ? same + 1 : 1; if (same > 3) err.push('lặp');
       if (a.a > T.sigAcc(p.sig, a.l)) { const d = T.dia(b) - T.dia(a); if (!(d === 1 || d === 0 || (d === -1 && b.a > T.sigAcc(p.sig, b.l) && false) || (p.H[Math.floor(ns[i].t / M.bar)] === 'D' && Math.abs(d) <= 2))) err.push('âm dẫn'); }
@@ -167,7 +167,7 @@
   // Bè hai (khóa Fa) cho ghi âm hợp điệu: theo hòa âm từng ô nhịp, quãng thuận với bè trên, kết ở âm chủ
   function duet(p, seed) {
     const r = T.rng(seed + 5), M = T.METERS[p.meter], ton = T.tonic(p.sig, p.mode).l, maj = p.mode === 'maj', out = []; let prev = null, pt = null;
-    const unit = M.sub ? 18 : 12, long = p.meter === '4/4' ? 24 : unit, raised = p.ev.some(e => !e.r && !maj && (e.n.l - ton + 7) % 7 === 6 && e.n.a > T.sigAcc(p.sig, e.n.l));
+    const unit = M.sub ? 18 : 12, long = /^(4\/4|2\/2)$/.test(p.meter) ? 24 : unit, raised = p.ev.some(e => !e.r && !maj && (e.n.l - ton + 7) % 7 === 6 && e.n.a > T.sigAcc(p.sig, e.n.l));
     for (let b = 0; b < p.bars; b++) {
       const last = b === p.bars - 1, c = p.H[b], ch = tones(c), step = last ? M.bar : r() < .45 ? long : unit;
       for (let q = 0; q < M.bar; q += step) {
@@ -177,8 +177,8 @@
           if (raised && c === 4 && g === 6) n.a++; if (maj && c === 'D' && g === 3) n.a++;
           if ((last || t === 0) && g !== 0) continue;
           let bad = 0, w = g === ch[0] ? (q === 0 ? 4 : 1.5) : g === ch[2] ? .7 : 1.2;
-          if (top) { const iv = T.interval(n, top.n), k = (T.dia(top.n) - d) % 7; if (T.dia(top.n) <= d || iv.q === 'tăng' || iv.q === 'giảm' || iv.q === 'khác') bad = 1; if (![0, 2, 4, 5].includes(k)) w *= .15; if (prev && pt && prev.d !== d && pt !== T.dia(top.n) && (k === 0 || k === 4) && (pt - prev.d) % 7 === k) w *= .01; if (n.a > T.sigAcc(p.sig, n.l) && top.n.l === n.l) w *= .02; }
-          if (prev) { const m = Math.abs(d - prev.d), q2 = T.interval(prev.n, n).q; w *= [.5, 3, 1.8, 1.4, 1, .3, .08, .4][m] || .001; if (q2 === 'tăng' || q2 === 'giảm') w *= .01; } else w *= Math.exp(-Math.abs(d - 23) / 3);
+          if (top) { const iv = T.interval(n, top.n), k = (T.dia(top.n) - d) % 7; if (T.dia(top.n) <= d || /tăng|giảm|khác/.test(iv.q)) bad = 1; if (![0, 2, 4, 5].includes(k)) w *= .15; if (prev && pt && prev.d !== d && pt !== T.dia(top.n) && (k === 0 || k === 4) && (pt - prev.d) % 7 === k) w *= .01; if (n.a > T.sigAcc(p.sig, n.l) && top.n.l === n.l) w *= .02; }
+          if (prev) { const m = Math.abs(d - prev.d), q2 = T.interval(prev.n, n).q; w *= [.5, 3, 1.8, 1.4, 1, .3, .08, .4][m] || .001; if (/tăng|giảm/.test(q2)) w *= .01; } else w *= Math.exp(-Math.abs(d - 23) / 3);
           cand.push([{ d, n }, w, bad]);
         }
         const good = cand.filter(x => !x[2]), x = pickW(r, good.length ? good : cand); out.push({ n: x.n, d: step, t }); prev = x; pt = top ? T.dia(top.n) : pt;
