@@ -39,6 +39,13 @@ Thiếu bước nào, app sẽ chỉ đúng trang cần sửa ngay dưới nút 
 
 Mỗi người là một tài liệu `hocvien/{uid}`, gồm tên đặt trong app, điểm, cài đặt và bài tự soạn. Giọng hát không gửi đi đâu. Bỏ trống `apiKey` thì phần đăng nhập tự ẩn.
 
+## Micro và chấm giọng
+
+- App lấy tiếng thô từ micro (tắt khử vọng và lọc ồn vì chúng bóp méo tiếng hát), tự lọc ù rồi dò cao độ 100 lần mỗi giây. Mọi ngưỡng so với chính giọng đang hát, nên hát nhỏ vẫn nhận được.
+- Lúc chấm, app dò xem mỗi nốt thật ra được hát từ lúc nào tới lúc nào. Micro trễ hay hát chậm dần không làm sai điểm cao độ; phần nhịp chấm riêng.
+- Bản nghe lại được đưa lên cùng một mức to, dù lúc thu to hay nhỏ. Tiếng hát chỉ nằm trên máy người học.
+- Nghe không rõ thì vào **Của em**, phần **Micro**, bấm **Thử micro**.
+
 ## Hình trang sách
 
 Thư mục `sach/` chứa 148 trang của hai giáo trình, đã khóa bằng mã mở sách (AES-GCM) vì repo công khai còn sách thì có bản quyền. Người học nhập mã một lần trong app là xem được mọi trang. Mã không nằm trong repo này.
@@ -51,11 +58,12 @@ Thư mục `sach/` chứa 148 trang của hai giáo trình, đã khóa bằng m�
 | `js/songs.js`, `js/songs2.js` | Bài xướng âm chép từ hai giáo trình |
 | `js/phrases.js` | Câu nhạc, đoạn nhạc thẩm âm soạn riêng cho app |
 | `js/rhythm.js`, `js/quiz.js` | Bài tiết tấu và câu hỏi nhạc lý |
-| `js/scoring.js` | Nhận cao độ giọng hát, chấm điểm hát và gõ |
+| `js/scoring.js` | Dò giọng hát theo bài, chấm điểm hát và gõ |
 | `js/audio.js`, `js/drums.js` | Phát âm thanh, các bộ tiếng gõ |
 | `js/samples.js`, `js/piano.js` | Tiếng trống, bộ gõ và piano thu thật |
 | `js/notation.js` | Khắc bản nhạc |
 | `js/view-*.js` | Từng trang của app |
+| `js/voice.js`, `js/mic.js` | Nhận giọng hát từ micro, làm to bản nghe lại, thanh mức tiếng và phần Thử micro |
 | `js/cloud.js`, `js/merge.js` | Đăng nhập, đồng bộ và gộp tiến độ giữa các máy |
 | `js/firebase-config.js`, `firestore.rules` | Cấu hình Firebase và luật bảo vệ dữ liệu |
 | `js/book.js`, `js/pages.js`, `sach/` | Hình trang sách và vị trí từng bài trong trang |

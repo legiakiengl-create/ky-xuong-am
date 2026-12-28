@@ -5,7 +5,7 @@
 
   // ---------- Lưu trữ: luôn nằm trên máy người học; có đăng nhập thì cloud.js đồng bộ thêm ----------
   const DEF = {
-    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, oct: 0, kit: 'jazz', bed: true, syl: true, volGo: 100, volNen: 100, sach: '' },
+    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, oct: 0, kit: 'jazz', bed: true, syl: true, volGo: 100, volNen: 100, mic: '', sach: '' },
     ui: { tab: 'home', lv: 1, open: null, ses: null, at: 0, sk: 'tt', lym: 'bai', ttm: 'bo', ttk: 1, xam: 'sach', gk: 'gam', gi: 0, tam: 'cau', ck: 'cn', ci: 1, nghe: 'hat', cham: false, de: 1, gaf: 'bo', gak: 1, bpms: {}, bars: 8, clef: 'sol', seed: 2, met: true, form: 'don', dir: 'rand' },
     me: { name: '', date: '', from: 1, per: 5, set: false }, ex: {}, rhy: {}, hist: [], iv: {}, ear: {}, done: {}, song: {}, de: {}, fin: {}, mine: [], draft: null
   };
@@ -14,7 +14,7 @@
   const write = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }, save = K.save = () => { write(); if (K.onsave) K.onsave(); };
   // nhận bản đã gộp từ nhiều máy; đổi sang tiến độ của tài khoản khác (giữ cài đặt riêng của máy)
   K.adopt = P => { P = structuredClone(P); for (const k of ['ex', 'rhy', 'iv', 'ear', 'hist', 'done', 'song', 'de', 'fin', 'mine']) if (P[k]) S[k] = P[k]; Object.assign(S.me, P.me); Object.assign(S.set, P.set); write(); };
-  K.swap = o => { const { lat, tap, volGo, volNen } = S.set, v = S.v; S = structuredClone(DEF); if (o) merge(o); else S.v = v; Object.assign(S.set, { lat, tap, volGo, volNen }); upgrade(); write(); };
+  K.swap = o => { const { lat, tap, volGo, volNen, mic } = S.set, v = S.v; S = structuredClone(DEF); if (o) merge(o); else S.v = v; Object.assign(S.set, { lat, tap, volGo, volNen, mic }); upgrade(); write(); };
   const day = K.day = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const dayNo = s => Math.round(new Date(s + 'T12:00:00').getTime() / 864e5);
   // tiến độ của bản cũ (bài hát, đề, bước học) chuyển sang sổ điểm chung, không bỏ mất dữ liệu gốc

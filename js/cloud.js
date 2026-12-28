@@ -10,7 +10,7 @@
   const paint = () => { boxes = boxes.filter(b => b.el.isConnected || b.n++ < 1); boxes.forEach(b => b.el.replaceChildren(...[b.f()].flat().filter(Boolean))); }, set = (st, err = '') => { C.st = st; C.err = err; paint(); };
   // dấu vết gọn của những gì cần đồng bộ, để biết có thay đổi hay không mà không phải so cả bản
   const sum = o => { let t = 0; for (const k in o) { const e = o[k]; t += (e.n || 0) * 101 + (e.b || 0) + (e.ok || 0) * 7 + (typeof e === 'number' ? e : 0); } return t; };
-  const sig = () => { const S = K.S, s = { ...S.set }; ['lat', 'tap', 'volGo', 'volNen'].forEach(k => delete s[k]); return JSON.stringify([S.me, s, S.mine, S.fin, S.hist.length, S.hist.slice(-3), sum(S.ex), sum(S.rhy), sum(S.iv), sum(S.ear), sum(S.de)]); };
+  const sig = () => { const S = K.S, s = { ...S.set }; ['lat', 'tap', 'volGo', 'volNen', 'mic'].forEach(k => delete s[k]); return JSON.stringify([S.me, s, S.mine, S.fin, S.hist.length, S.hist.slice(-3), sum(S.ex), sum(S.rhy), sum(S.iv), sum(S.ear), sum(S.de)]); };
 
   C.load = () => ready = ready || new Promise((ok, no) => {
     const s = document.createElement('script'); s.src = 'js/firebase.js'; s.onerror = () => { ready = null; no(Object.assign(Error('mang'), { code: 'auth/network-request-failed' })); };

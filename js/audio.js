@@ -1,9 +1,9 @@
 // Âm thanh: đàn piano và bộ gõ thu âm thật, micro. Mọi thời điểm theo đồng hồ AudioContext.
 (function (G) {
-  const { T, Score } = G; let ctx, out, go, nen, wave, live = [], stream, an, rec, chunks = [], loop = 0, mic = null; const vol = { go: 1, nen: 1 }, DR = .36;
+  const { T, Score } = G; let ctx, out, go, nen, wave, live = []; const vol = { go: 1, nen: 1 }, DR = .36;
   function on() {
     if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      sess('playback'); ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
       const c = ctx.createDynamicsCompressor(); out = ctx.createGain(); out.gain.value = .74; out.connect(c); c.connect(ctx.destination);
       // tiếng gõ đi thẳng ra loa, không nén và không thêm vang để giữ độ gọn
       const ws = ctx.createWaveShaper(), cv = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .7 ? a : .7 + .28 * Math.tanh((a - .7) / .28)); } ws.curve = cv; ws.connect(ctx.destination); // chỉ bo tròn đỉnh khi vặn to quá
@@ -67,30 +67,47 @@
     const I = p.mode === 'maj' ? [0, 4, 7] : [0, 3, 7], IV = p.mode === 'maj' ? [0, 5, 9] : [0, 5, 8], V = [-1, 2, 7], seq = full ? [I, IV, V, I] : [I];
     seq.forEach((c, i) => { c.forEach(x => note(r + x, t0 + i * .6, i === seq.length - 1 ? 1.1 : .58, .16)); note(r - 12, t0 + i * .6, .6, .1); }); return seq.length * .6 + .6;
   }
-  async function openMic() {
-    on(); if (mic) return mic;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('no'), { name: 'NotFoundError' });
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const s = ctx.createMediaStreamSource(stream); an = ctx.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0; s.connect(an); mic = { an }; return mic;
+  // ---------- Micro ----------
+  // iPhone: báo cho máy biết lúc nào đang thu, lúc nào chỉ phát. Nhờ vậy nghe lại ra loa ngoài đủ to, và gạt im lặng vẫn có tiếng.
+  const sess = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) { } };
+  // Luồng riêng gom tiếng micro thành từng mẩu 1024 mẫu kèm số thứ tự, máy yếu hay đang vẽ hình cũng không rơi mẫu nào.
+  const WORK = "registerProcessor('thu',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0;this.f=0}process(I){const c=I[0]&&I[0][0],m=c?c.length:128;if(!this.n)this.f=currentFrame;for(let i=0;i<m;i++){this.b[this.n++]=c?c[i]:0;if(this.n===1024){this.port.postMessage({b:this.b,f:this.f},[this.b.buffer]);this.b=new Float32Array(1024);this.n=0;this.f=currentFrame+i+1}}return true}})"; let mod = null;
+  async function tap(src, got) {
+    const mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination);
+    if (ctx.audioWorklet && window.AudioWorkletNode) try {
+      if (!mod) { const u = URL.createObjectURL(new Blob([WORK], { type: 'text/javascript' })); mod = ctx.audioWorklet.addModule(u); } await mod; const n = new AudioWorkletNode(ctx, 'thu', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' }); n.port.onmessage = e => got(e.data.b, e.data.f / ctx.sampleRate); src.connect(n); n.connect(mute); return () => { n.port.onmessage = null; src.disconnect(); n.disconnect(); mute.disconnect(); };
+    } catch (e) { mod = null; }
+    const p = ctx.createScriptProcessor(1024, 1, 1); let t = null; p.onaudioprocess = e => { const c = ctx.currentTime - 1024 / ctx.sampleRate; if (t === null || Math.abs(c - t) > .06) t = c; got(new Float32Array(e.inputBuffer.getChannelData(0)), t); t += 1024 / ctx.sampleRate; }; src.connect(p); p.connect(mute); return () => { p.onaudioprocess = null; src.disconnect(); p.disconnect(); mute.disconnect(); };
   }
-  function closeMic() { cancelAnimationFrame(loop); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; mic = null; }
-  // cb({t, m, r, c}); t đã lùi về giữa cửa sổ phân tích
-  function listen(cb, raw) {
-    const buf = new Float32Array(2048), C = Score.CFG, last = [];
-    cancelAnimationFrame(loop);
-    (function f() { if (!mic) return; an.getFloatTimeDomainData(buf); const t = ctx.currentTime; if (raw) raw(buf, t); else { const p = Score.pitch(buf, ctx.sampleRate); let m = p.c >= C.clarity && p.rms >= C.rms && p.f > 65 && p.f < 1300 ? T.toMidi(p.f) : null; last.push(m); if (last.length > 3) last.shift(); if (m !== null && last.length === 3 && last.every(x => x !== null)) m = Score.med(last); cb({ t: t - 1024 / ctx.sampleRate, m, r: p.rms, c: p.c }); } loop = requestAnimationFrame(f); })();
+  let stream = null, mic = null, opening = null, ear = null, last = [], tape = null, raw = null;
+  function got(b, t) { // mỗi mẩu tiếng: cất vào băng nếu đang thu, rồi đưa cho bộ dò cao độ
+    if (tape && t + b.length / ctx.sampleRate > tape.t) { if (!tape.b.length) tape.t0 = t; tape.b.push(b); } if (raw) raw(b, t); if (!ear) return; const e = ear; if (e.level) { let pk = 0, q = 0; for (let i = 0; i < b.length; i += 2) { const a = Math.abs(b[i]); q += a * a; if (a > pk) pk = a; } e.level(10 * Math.log10(2 * q / b.length + 1e-10), pk, t); } if (t + b.length / ctx.sampleRate < e.from) return; if (!e.tr) e.tr = Voice.tracker(ctx.sampleRate, t); for (const f of e.tr.feed(b)) { if (e !== ear) return; e.cb(f); }
   }
-  const hush = () => cancelAnimationFrame(loop);
-  function record() { chunks = []; rec = null; try { rec = new MediaRecorder(stream); rec.ondataavailable = e => e.data.size && chunks.push(e.data); rec.start(); } catch (e) { rec = null; } }
-  const endRecord = () => new Promise(r => { if (!rec || rec.state === 'inactive') return r(null); rec.onstop = () => r(chunks.length ? new Blob(chunks, { type: rec.mimeType }) : null); rec.stop(); });
+  function openMic() { on(); return mic ? Promise.resolve(mic) : opening = opening || (async () => {
+    const md = navigator.mediaDevices; if (!md || !md.getUserMedia) throw Object.assign(new Error('no'), { name: 'NotFoundError' }); sess('play-and-record');
+    // Khử vọng và lọc ồn của máy được làm cho giọng nói, chúng bóp méo tiếng hát nên phải tắt. Riêng tự tăng độ nhạy thì bật.
+    const A = { echoCancellation: false, noiseSuppression: false, autoGainControl: true }, id = Au.device; let st; try { st = await md.getUserMedia({ audio: id ? { ...A, deviceId: { ideal: id } } : A }); } catch (e) { if (/Allowed|Security|NotFound/.test(e.name)) { sess('playback'); throw e; } st = await md.getUserMedia({ audio: true }); }
+    if (ctx.state !== 'running') try { await ctx.resume(); } catch (e) { } const tr = st.getAudioTracks()[0], label = tr && tr.label || '', src = ctx.createMediaStreamSource(st); stream = st; const off = await tap(src, got); if (stream !== st) { off(); st.getTracks().forEach(t => t.stop()); throw Object.assign(new Error('off'), { name: 'AbortError' }); }
+    return mic = { off, label, bt: /bluetooth|airpods|buds|hands-?free|\bhfp\b|headset|tai nghe không dây/i.test(label) };
+  })().finally(() => { opening = null; }); }
+  function closeMic() { hush(); tape = raw = null; if (mic) mic.off(); if (stream) { stream.getTracks().forEach(t => t.stop()); sess('playback'); } stream = null; mic = null; }
+  // cb({t, m, c, db}): 100 khung mỗi giây, t là đúng lúc tiếng tới micro. from: bỏ qua phần đàn lấy giọng và đếm nhịp; level(db, đỉnh, t): mức tiếng thô
+  function listen(cb, o = {}) { ear = { cb, tr: null, from: o.from || 0, level: o.level }; last = []; }
+  function hush() { if (ear && ear.tr) last = ear.tr; ear = null; }
+  // toàn bộ đường giọng của lượt vừa rồi, đã nối liền và bỏ nhiễu, dùng để chấm
+  const heard = () => { const t = ear && ear.tr || last; return t && t.finish ? t.finish() : []; };
+  function record() { tape = { t: now(), t0: 0, b: [] }; }
+  // dừng thu và trả về bản nghe lại đã làm to
+  async function endRecord() { const k = tape; tape = null; if (!k || !k.b.length) return null; const cut = Math.max(0, Math.round((k.t - k.t0) * ctx.sampleRate)), n = k.b.reduce((a, b) => a + b.length, 0) - cut; if (n < ctx.sampleRate * .2) return null; const x = new Float32Array(n); let o = -cut; for (const b of k.b) { if (o >= 0) x.set(b, o); else if (o + b.length > 0) x.set(b.subarray(-o), 0); o += b.length; } const V = new Set(heard().filter(f => f.m !== null).map(f => Math.round((f.t - k.t) * 50))), q = Voice.loud(x, ctx.sampleRate, V.size > 15 ? t => V.has(Math.round(t * 50)) : null); return Object.assign(new Blob([Voice.wav(q.y, ctx.sampleRate)], { type: 'audio/wav' }), { gain: q.gain, level: q.level }); }
+  // danh sách micro, chỉ có tên sau khi đã được cho phép
+  const devices = async () => { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId); } catch (e) { return []; } };
   // đo độ trễ khứ hồi: loa phát tiếng gõ, micro nghe lại
   async function calibrate() {
-    await openMic(); stop(); const t0 = now() + .5, K = 8, gap = .5, hits = []; for (let i = 0; i < K; i++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 1500; g.gain.setValueAtTime(.7, t0 + i * gap); g.gain.exponentialRampToValueAtTime(.001, t0 + i * gap + .03); o.connect(g); g.connect(out); o.start(t0 + i * gap); keep(o, t0 + i * gap + .05); }
-    const pk = []; listen(null, (b, t) => { let m = 0, k = 0; for (let i = 0; i < b.length; i++) { const x = Math.abs(b[i]); if (x > m) { m = x; k = i; } } let j = 0; while (Math.abs(b[j]) < m * .5) j++; pk.push([t - (b.length - j) / ctx.sampleRate, m]); });
-    await new Promise(r => setTimeout(r, (K * gap + 1) * 1000)); hush(); closeMic();
-    const floor = Score.med(pk.map(x => x[1])), max = Math.max(...pk.map(x => x[1]));
-    for (let i = 0; i < K; i++) { const w = pk.filter(x => x[0] > t0 + i * gap && x[0] < t0 + i * gap + .42 && x[1] > Math.max(.3 * max, floor * 2)); if (w.length) hits.push((Math.min(...w.map(x => x[0])) - t0 - i * gap) * 1000); }
+    await openMic(); stop(); const t0 = now() + .5, K = 8, gap = .5, hits = [], P = []; for (let i = 0; i < K; i++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 1500; g.gain.setValueAtTime(.7, t0 + i * gap); g.gain.exponentialRampToValueAtTime(.001, t0 + i * gap + .03); o.connect(g); g.connect(out); o.start(t0 + i * gap); keep(o, t0 + i * gap + .05); }
+    raw = (b, t) => { for (let i = 0; i < b.length; i += 64) { let m = 0; for (let j = i; j < i + 64; j++) m = Math.max(m, Math.abs(b[j] - (j ? b[j - 1] : b[j]))); P.push([t + i / ctx.sampleRate, m]); } }; await new Promise(r => setTimeout(r, (K * gap + 1) * 1000)); closeMic();
+    const floor = Score.med(P.map(x => x[1])), max = Math.max(...P.map(x => x[1]));
+    for (let i = 0; i < K; i++) { const w = P.filter(x => x[0] > t0 + i * gap && x[0] < t0 + i * gap + .45), top = Math.max(...w.map(x => x[1])); if (top > Math.max(.2 * max, floor * 5)) hits.push((w.find(x => x[1] > top * .4)[0] - t0 - i * gap) * 1000); }
     if (hits.length < 5) return null; const m = Score.med(hits); return hits.filter(h => Math.abs(h - m) < 25).length >= 5 ? Math.round(m) : null;
   }
-  G.Au = { on, now, note, hit, beat, bed, warm, ready, setVol, lag, when, stop, spt, events, metro, cadence, openMic, closeMic, listen, hush, record, endRecord, calibrate, get mic() { return mic; } };
+  const Au = G.Au = { on, now, note, hit, beat, bed, warm, ready, setVol, lag, when, stop, spt, events, metro, cadence, openMic, closeMic, listen, hush, heard, record, endRecord, calibrate, devices, device: '', get mic() { return mic; } };
 })(window);

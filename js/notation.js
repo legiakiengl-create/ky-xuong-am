@@ -72,7 +72,9 @@
       // tô nền các ô nhịp: {số ô: 'good' | 'bad' | 'hot'}
       tint(m) { un.textContent = ''; geo.forEach(g => { if (!m[g.b]) return; const r = document.createElementNS(ov.namespaceURI, 'rect'); r.setAttribute('class', 'tint ' + m[g.b]); ['x', 'y'].forEach(a => r.setAttribute(a, g[a] + (a === 'x' ? 2 : 0))); r.setAttribute('width', Math.max(4, g.w - 4)); r.setAttribute('height', g.h); r.setAttribute('rx', 8); un.append(r); }); },
       cursor(t) { let c = ov.querySelector('.cur'); if (t === null) { if (c) c.remove(); return; } if (!c) { c = document.createElementNS(ov.namespaceURI, 'rect'); c.setAttribute('class', 'cur'); c.setAttribute('width', 3); c.setAttribute('rx', 1.5); ov.appendChild(c); } const a = at(t), r = rows[a.sys]; c.setAttribute('x', a.x - 1.5); c.setAttribute('y', r.staves[0].getYForLine(-1) * k); c.setAttribute('height', (r.staves[r.staves.length - 1].getYForLine(5) - r.staves[0].getYForLine(-1)) * k); return r.y0; },
-      voice(fr, vi) { ov.querySelectorAll('.vx').forEach(e => e.remove()); let d = '', prev = null; fr.forEach(f => { if (f.m === null || f.k < 0 || f.k >= total) { prev = null; return; } const a = at(f.k), y = yM(f.m, a.sys, vi); d += (prev && prev.sys === a.sys && Math.abs(prev.m - f.m) < 1.2 ? 'L' : 'M') + a.x.toFixed(1) + ' ' + y.toFixed(1); prev = { sys: a.sys, m: f.m }; }); if (d) { const e = document.createElementNS(ov.namespaceURI, 'path'); e.setAttribute('class', 'vx'); e.setAttribute('d', d); ov.appendChild(e); } }
+      voice(fr, vi) { ov.querySelectorAll('.vx').forEach(e => e.remove()); this.trace(fr, vi); },
+      // vẽ thêm một đoạn đường giọng, không đụng tới phần đã vẽ
+      trace(fr, vi) { let d = '', prev = null; fr.forEach(f => { if (f.m === null || f.k < 0 || f.k >= total) { prev = null; return; } const a = at(f.k), y = yM(f.m, a.sys, vi); d += (prev && prev.sys === a.sys && Math.abs(prev.m - f.m) < 1.2 ? 'L' : 'M') + a.x.toFixed(1) + ' ' + y.toFixed(1); prev = { sys: a.sys, m: f.m }; }); if (d) { const e = document.createElementNS(ov.namespaceURI, 'path'); e.setAttribute('class', 'vx'); e.setAttribute('d', d); ov.appendChild(e); } }
     };
   }
   G.Score2 = { draw, toBars };
