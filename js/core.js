@@ -6,7 +6,7 @@
   // ---------- Lưu trữ: luôn nằm trên máy người học; có đăng nhập thì cloud.js đồng bộ thêm ----------
   const DEF = {
     v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, dau: 0, oct: 0, kit: 'jazz', bed: true, syl: true, volGo: 100, volNen: 100, mic: '', sach: '' },
-    ui: { tab: 'home', lv: 1, open: null, ses: null, at: 0, sk: 'tt', lym: 'bai', ttm: 'bo', ttk: 1, xam: 'sach', gk: 'gam', gi: 0, tam: 'cau', ck: 'cn', ci: 1, nghe: 'hat', cham: false, de: 1, gaf: 'bo', gak: 1, bpms: {}, bars: 8, clef: 'sol', seed: 2, met: true, form: 'don', dir: 'rand', ban: 'chang', dau: 0, dk: 0, loc: 'chang' },
+    ui: { tab: 'home', lv: 1, open: null, ses: null, at: 0, sk: 'tt', lym: 'bai', ttm: 'bo', ttk: 1, xam: 'sach', gk: 'gam', gi: 0, tam: 'cau', ck: 'cn', ci: 1, nghe: 'hat', cham: false, de: 1, gaf: 'bo', gak: 1, bpms: {}, bars: 8, clef: 'sol', seed: 2, met: true, form: 'don', dir: 'rand', ban: 'chang', dau: 0, dk: 0, loc: 'chang', gt: '', gtp: {}, gtl: '' },
     me: { name: '', date: '', from: 1, per: 5, acc: 7, set: false }, ex: {}, rhy: {}, hist: [], iv: {}, ear: {}, done: {}, song: {}, de: {}, fin: {}, mine: [], draft: null
   };
   let S = structuredClone(DEF); const KEY = 'ky-xuong-am';
@@ -137,14 +137,14 @@
   K.goto = id => { const x = K.info(id), p = id.split(':'), u = S.ui; if (!x) return; u.ses = null; u.open = null; if (id !== 'thi') u.lv = x.lv; if (p[0] === 'ly') u.lym = p[2] ? 'bai' : 'hoi'; if (p[0] === 'tt') { u.ttm = 'bo'; u.ttk = RX[p[1]].k; } if (p[0] === 'rb') { u.ttm = 'sach'; u.ttn = +p[1]; } if (p[0] === 'gam') { u.xam = 'gam'; u.gk = p[2]; u.gi = +p[3] || 0; } if (p[0] === 'xa') { u.xam = 'sach'; u.no = byNo.get(p[1]).no; u.flt = ''; u.loc = 'chang'; } if (p[0] === 'xg') { u.xam = 'moi'; u.xgk = +p[2]; } if (p[0] === 'ta') { u.tam = 'de'; u.de = +p[2]; } if (K.KIND[p[0]]) { u.tam = 'cau'; u.ck = p[0]; u.ci = +p[1].split('.')[1]; } if (p[0] === 'ga') { u.gaf = 'bo'; u.gak = +p[1].split('.')[1]; } u.mine = null; save(); K.go(x.k); };
 
   // ---------- Điều hướng ----------
-  const MAIN = [['home', 'Hôm nay', 'homnay'], ['path', 'Lộ trình', 'lotrinh'], ['lt', 'Luyện tập', 'luyentap'], ['thi', 'Thi thử', 'thithu'], ['me', 'Của em', 'cuaem']], SKK = Object.keys(K.SK);
+  const MAIN = [['home', 'Hôm nay', 'homnay'], ['path', 'Lộ trình', 'lotrinh'], ['lt', 'Luyện tập', 'luyentap'], ['sach', 'Giáo trình', 'giaotrinh'], ['thi', 'Thi thử', 'thithu'], ['me', 'Của em', 'cuaem']], SKK = Object.keys(K.SK);
   const old = { bh: 'home', td: 'me', soan: 'xa', lt: 'lt', hd: 'ga' };
   function nav() {
     const t = S.ui.tab, isP = SKK.includes(t), one = (k, l, i, cur, sub) => h('button', { type: 'button', 'data-k': sub ? k : null, 'aria-current': cur ? 'page' : null, onclick: () => tab(k) }, h('span', { cls: 'chip' }, ic(i, sub ? 20 : 23)), l);
     $('#nav').replaceChildren(...MAIN.flatMap(([k, l, i]) => { const b = one(k, l, i, k === 'lt' ? isP : k === t); return k === 'lt' ? [b, h('div', { cls: 'subs' }, SKK.map(s => one(s, K.SK[s], s, s === t, 1)))] : [b]; }));
     const n = K.left(), f = $('#railfoot'); f.textContent = ''; if (n !== null) add(f, h('b', {}, n ? 'Còn ' + n + ' ngày' : 'Hôm nay thi!'), n ? 'tới ngày thi' : 'Hít sâu, tin vào những gì đã tập.'); if (K.cloud) add(f, K.cloud.line());
   }
-  const tab = K.tab = t => { S.ui.open = null; S.ui.ses = null; if (t === 'lt') t = S.ui.sk || 'tt'; K.go(t); };
+  const tab = K.tab = t => { S.ui.open = null; S.ui.ses = null; if (t === 'sach') S.ui.gt = ''; if (t === 'lt') t = S.ui.sk || 'tt'; K.go(t); };
   K.skills = cur => h('div', { cls: 'skills', role: 'group', 'aria-label': 'Năm phần luyện tập' }, SKK.map(s => h('button', { type: 'button', 'data-k': s, 'aria-current': s === cur ? 'page' : null, onclick: () => tab(s) }, h('span', { cls: 'chip' }, ic(s, 25)), K.SK[s])));
   K.go = (t, keep) => {
     halt(); Au.closeMic(); K.keys = null; K.onrec = null; shelves = []; seen = new Map(); ro.disconnect(); if (!K.V[t]) t = old[t] || 'home'; if (t === 'lt') t = S.ui.sk || 'tt';

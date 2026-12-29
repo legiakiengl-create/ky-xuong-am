@@ -1,8 +1,8 @@
 // Trang sách: hình trang in tương ứng với từng bài. Hình trong thư mục sach/ được khóa (AES-GCM) bằng mã mở sách, vì trang web công khai còn sách thì có bản quyền.
 // Mã nhập một lần: khóa đã suy ra nằm trên máy, mã đi theo tài khoản nếu có đăng nhập.
-// Ba tập Solfège des Solfèges (tên tệp bắt đầu bằng d) đã hết bản quyền nên hình để mở, không cần mã.
+// Ba tập Solfège des Solfèges (tên tệp bắt đầu bằng d) đã hết bản quyền nên hình để mở, không cần mã. Đọc cả cuốn thì vào mục Giáo trình (view-sach.js).
 (function () {
-  const W = window, K = W.K, D = W.SACH, { h, add, btn, ibtn, ic } = K, LS = 'ky-xuong-am:sach', enc = s => new TextEncoder().encode(s), cs = W.crypto && W.crypto.subtle, on = !!(D && cs);
+  const W = window, K = W.K, D = W.SACH, { trangSo: page, trangTen: ten, sachCua } = W, { h, add, btn, ibtn, ic } = K, LS = 'ky-xuong-am:sach', enc = s => new TextEncoder().encode(s), cs = W.crypto && W.crypto.subtle, on = !!(D && cs);
   const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), to64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
   let key = null, asking = null; const imgs = new Map(), open = new Set();
   const fetchBin = async f => { const r = await fetch('sach/' + f + '.bin'); if (!r.ok) throw Error('mang'); return r.arrayBuffer(); }, dec = (k, f, b) => cs.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: enc(f) }, k, b.slice(12));
@@ -15,12 +15,11 @@
   async function unlock(ma) { const k = await derive(ma); if (!await fits(k)) return false; key = k; await keep(k); K.S.set.sach = norm(ma); K.save(); return true; }
   function lock() { key = null; imgs.forEach(p => p.then(u => URL.revokeObjectURL(u)).catch(() => { })); imgs.clear(); try { localStorage.removeItem(LS); } catch (e) { } K.S.set.sach = ''; K.save(); }
   const free = f => f[0] === 'd', image = f => { if (free(f)) return Promise.resolve('sach/' + f + '.webp'); if (!imgs.has(f)) { const p = fetchBin(f).then(b => dec(key, f, b)).then(b => URL.createObjectURL(new Blob([b], { type: 'image/webp' }))); p.catch(() => imgs.delete(f)); imgs.set(f, p); } return imgs.get(f); };
-  const parse = s => s.split(';').map(x => { const [f, a, b] = x.split(','); return { f, a: a / 1000, b: b / 1000 }; }), tap = f => +f.slice(1) < 68 ? 0 : +f.slice(1) < 134 ? 1 : 2, NAME = f => f[0] === 'b' ? 'Quyển 1' : f[0] === 'a' ? 'Giáo trình' : 'Danhauser ' + (tap(f) + 1), page = f => f[0] === 'b' ? +f.slice(1) - 5 : f[0] === 'a' ? +f.slice(1) + 2 : +f.slice(1) - [2, 68, 132][tap(f)], where = L => { const p = [...new Set(L.map(x => page(x.f)))]; return NAME(L[0].f) + ', trang ' + p.join(', '); };
+  const parse = s => s.split(';').map(x => { const [f, a, b] = x.split(','); return { f, a: a / 1000, b: b / 1000 }; }), NAME = f => K.SB[sachCua(f).k], where = L => { const p = [...new Set(L.map(x => page(x.f)))]; return NAME(L[0].f) + ', ' + (p.length === 1 ? ten(L[0].f).replace(/^\S/, c => c.toLowerCase()) : 'trang ' + p.join(', ')); };
 
   // ---------- Xem cả trang, phóng to, lật trang ----------
-  const LAST = { b: [6, 113], a: [5, 44] }, DAN = (D && D.dan || '').split(' ');
   // trang liền trước, liền sau trong cùng cuốn sách; không có thì null
-  const near = (f, s) => { if (free(f)) { const g = DAN[DAN.indexOf(f) + s]; return g && tap(g) === tap(f) ? g : null; } const n = +f.slice(1) + s; return n < LAST[f[0]][0] || n > LAST[f[0]][1] ? null : f[0] + String(n).padStart(f.length - 1, '0'); };
+  const near = (f, s) => { const P = sachCua(f).P; return P[P.indexOf(f) + s] || null; };
   function full(L) {
     let f = L[0].f, z = 1; const pic = h('div', { cls: 'pic' }), wrap = h('div', { cls: 'pan', tabindex: '0' }, pic), ti = h('b', { role: 'status' }), zb = btn('', () => { z = z === 1 ? 2 : 1; face(); fit(); }), face = () => { const t = z === 1 ? 'Phóng to' : 'Thu nhỏ'; zb.setAttribute('aria-label', t); zb.replaceChildren(ic(z === 1 ? 'to' : 'nho', 20), h('span', {}, t)); }, d = h('dialog', { cls: 'pg', 'aria-label': 'Trang sách' });
     const fit = () => { const cx = (wrap.scrollLeft + wrap.clientWidth / 2) / Math.max(1, wrap.scrollWidth), cy = (wrap.scrollTop + wrap.clientHeight / 2) / Math.max(1, wrap.scrollHeight); pic.style.width = z === 1 ? '' : 'max(200%, 1100px)'; pic.style.maxWidth = z === 1 ? '' : 'none'; wrap.scrollLeft = cx * wrap.scrollWidth - wrap.clientWidth / 2; wrap.scrollTop = cy * wrap.scrollHeight - wrap.clientHeight / 2; };
@@ -42,11 +41,13 @@
     const draw = async () => {
       if (!op && !await ready()) { body.replaceChildren(ask(() => { u.sach = true; K.save(); document.querySelectorAll('details.book').forEach(x => x.dispatchEvent(new Event('mo'))); })); return; }
       body.replaceChildren(whole ? h('div', { cls: 'thumbs' }, L.map(x => { const b = h('button', { type: 'button', 'aria-label': 'Mở ' + where([x]), onclick: () => full([x]) }, h('span', { cls: 'th' }), h('small', {}, 'Trang ' + page(x.f))); image(x.f).then(v => { const i = h('img', { alt: '' }); i.src = v; b.firstChild.replaceChildren(i); }).catch(() => { }); return b; }))
-        : h('div', {}, L.map(x => { const c = h('button', { type: 'button', cls: 'crop', 'aria-label': 'Xem cả trang ' + page(x.f), onclick: () => full(L.filter(y => y.f === x.f)) }, h('span', { cls: 'sub' }, 'Đang mở trang sách…')); image(x.f).then(v => { const i = h('img', { alt: 'Hình bài in trong ' + where([x]) }); i.onload = () => { c.style.aspectRatio = i.naturalWidth + '/' + Math.round(i.naturalHeight * (x.b - x.a)); i.style.transform = 'translateY(' + -100 * x.a + '%)'; /* phần trăm tính theo chính tấm hình nên cắt đúng ở mọi cỡ màn hình */ c.style.minHeight = '0'; c.replaceChildren(i); }; i.src = v; }).catch(() => c.replaceChildren(h('span', { cls: 'sub' }, 'Không tải được hình. Em kiểm tra mạng rồi mở lại.'))); return c; }), h('div', { cls: 'row' }, btn('Xem cả trang', () => full(L), 'sm'))));
+        : h('div', {}, L.map(x => { const c = h('button', { type: 'button', cls: 'crop', 'aria-label': 'Xem cả trang ' + page(x.f), onclick: () => full(L.filter(y => y.f === x.f)) }, h('span', { cls: 'sub' }, 'Đang mở trang sách…')); image(x.f).then(v => { const i = h('img', { alt: 'Hình bài in trong ' + where([x]) }); i.onload = () => { c.style.aspectRatio = i.naturalWidth + '/' + Math.round(i.naturalHeight * (x.b - x.a)); i.style.transform = 'translateY(' + -100 * x.a + '%)'; /* phần trăm tính theo chính tấm hình nên cắt đúng ở mọi cỡ màn hình */ c.style.minHeight = '0'; c.replaceChildren(i); }; i.src = v; }).catch(() => c.replaceChildren(h('span', { cls: 'sub' }, 'Không tải được hình. Em kiểm tra mạng rồi mở lại.'))); return c; }), h('div', { cls: 'row' }, btn('Xem cả trang', () => full(L), 'sm'), btn('Mở trong Giáo trình', () => K.moSach(L[0].f), 'sm'))));
     };
     const want = !o.shut && (open.has(id) || u.sach === true), d = h('details', { cls: 'book', ontoggle: () => { if (!d.isConnected) return; if (d.open) { open.add(id); if (!o.shut) u.sach = true; if (!body.firstChild) draw(); } else { open.delete(id); if (!o.shut) u.sach = false; } K.save(); } }, h('summary', {}, (whole ? 'Trang sách của chặng này' : o.goc ? 'Hình bản gốc, ' + o.goc : 'Hình trong sách') + ' (' + where(L) + ')'), body);
     d.addEventListener('mo', () => { if (d.open) draw(); }); if (want) { d.open = true; draw(); } return d;
   };
+  // phần dùng chung với mục Giáo trình
+  K.pg = { on, parse, image, near, free, ready, ask };
   // trang Của em: đang mở hay khóa
-  K.bookSet = () => { if (!on) return null; const w = h('section'), up = async () => { const k = await ready(); w.replaceChildren(h('h2', {}, 'Hình trang sách'), k ? h('p', {}, 'Đã mở. Bài nào lấy từ sách đều có mục "Hình trong sách" ngay dưới bản nhạc.') : ask(up), ...(k ? [btn('Khóa lại trên máy này', () => { lock(); up(); }, 'sm')] : [])); }; up(); return w; };
+  K.bookSet = () => { if (!on) return null; const w = h('section'), up = async () => { const k = await ready(); w.replaceChildren(h('h2', {}, 'Hình trang sách'), k ? h('p', {}, 'Đã mở. Đọc cả cuốn trong mục Giáo trình, hoặc bấm "Hình trong sách" ngay dưới bản nhạc.') : ask(up), ...(k ? [btn('Khóa lại trên máy này', () => { lock(); up(); }, 'sm')] : [])); }; up(); return w; };
 })();

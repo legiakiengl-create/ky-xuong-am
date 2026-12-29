@@ -8,6 +8,7 @@ App luyện thi nhạc viện bằng tiếng Việt, chạy ngay trong trình du
 - 260 đề thẩm âm, 260 câu nhạc lý, lịch học theo ngày thi
 - Tìm bài theo chặng hoặc theo số dấu hóa
 - Đăng nhập bằng Google, tiến độ tự sao lưu và đồng bộ giữa các máy
+- Mục Giáo trình: đọc trọn năm cuốn sách ngay trong app, bấm vào bài in trên trang để nghe mẫu hoặc tập
 - Hình trang sách in đi kèm từng bài
 
 ## Chạy trên máy
@@ -47,11 +48,17 @@ Mỗi người là một tài liệu `hocvien/{uid}`, gồm tên đặt trong ap
 - Bản nghe lại được đưa lên cùng một mức to, dù lúc thu to hay nhỏ. Tiếng hát chỉ nằm trên máy người học.
 - Nghe không rõ thì vào **Của em**, phần **Micro**, bấm **Thử micro**.
 
-## Hình trang sách
+## Mục Giáo trình và hình trang sách
 
-Thư mục `sach/` chứa 148 trang của hai giáo trình tiếng Việt, đã khóa bằng mã mở sách (AES-GCM) vì repo công khai còn sách thì có bản quyền. Người học nhập mã một lần trong app là xem được mọi trang. Mã không nằm trong repo này.
+Mục **Giáo trình** có đủ năm cuốn, 361 trang. Tên sách, danh sách trang và mục lục nằm trong `js/giaotrinh.js`; bài nào ở trang nào nằm trong `js/pages.js`. Hình để trong thư mục `sach/`:
 
-88 trang của *Solfège des Solfèges* (các tệp `sach/d*.webp`) là sách in năm 1891, đã hết bản quyền, nên để mở.
+| Tệp | Sách | Xem |
+| --- | --- | --- |
+| `b001` – `b131` | *Đọc âm nhạc, Quyển 1*, 128 trang | Khóa bằng mã mở sách |
+| `a01` – `a44` | *Giáo trình Xướng âm*, 44 trang | Khóa bằng mã mở sách |
+| `d003` – `d195` | *Solfège des Solfèges*, ba tập, 189 trang | Để mở, tải được cả tệp PDF từng tập |
+
+Hai cuốn tiếng Việt còn bản quyền mà repo thì công khai, nên hình được khóa (AES-GCM). Người học nhập mã một lần trong app là xem được mọi trang. Mã không nằm trong repo này. *Solfège des Solfèges* in năm 1891, đã hết bản quyền, nên để mở.
 
 ## Bài đổi hóa biểu
 
@@ -79,6 +86,7 @@ Các bài trong `js/songs3.js` do máy đọc từ bản quét rồi soát lại
 | `js/voice.js`, `js/mic.js` | Nhận giọng hát từ micro, làm to bản nghe lại, thanh mức tiếng và phần Thử micro |
 | `js/cloud.js`, `js/merge.js` | Đăng nhập, đồng bộ và gộp tiến độ giữa các máy |
 | `js/firebase-config.js`, `firestore.rules` | Cấu hình Firebase và luật bảo vệ dữ liệu |
+| `js/giaotrinh.js`, `js/view-sach.js` | Mục Giáo trình: kệ sách, mục lục, trang đọc |
 | `js/book.js`, `js/pages.js`, `sach/` | Hình trang sách và vị trí từng bài trong trang |
 | `src/style.css` | Bản gốc của giao diện |
 
@@ -87,7 +95,7 @@ Các bài trong `js/songs3.js` do máy đọc từ bản quét rồi soát lại
 ## Nguồn
 
 - Bài xướng âm và hình trang sách lấy từ *Đọc âm nhạc, Quyển 1* (Nguyễn Minh Khôi) và *Giáo trình Xướng âm* (Trần Tiến Dũng). Chủ dự án đã xin phép sử dụng. Bản quyền hai giáo trình thuộc về tác giả.
-- 131 bài và 88 trang sách lấy từ *Solfège des Solfèges*, Tập 1, 2, 3 (A. Danhauser, L. Lemoine, A. Lavignac; bản in 1891, đã hết bản quyền).
+- 131 bài và 189 trang sách lấy từ *Solfège des Solfèges*, Tập 1, 2, 3 (A. Danhauser, L. Lemoine, A. Lavignac; bản in 1891, đã hết bản quyền).
 - Khắc nhạc bằng [VexFlow](https://github.com/0xfe/vexflow) 4.2.5, giấy phép MIT, dùng phông nốt nhạc Bravura (SIL Open Font License 1.1).
 - Tiếng trống, bộ gõ và piano lấy từ [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) và [VCSL](https://github.com/sgossner/VCSL), giấy phép CC0. Chi tiết trong `js/samples-LICENSE.txt`.
 - Đăng nhập và lưu dữ liệu bằng [Firebase JS SDK](https://github.com/firebase/firebase-js-sdk) 13.5.1, giấy phép Apache 2.0 (`js/firebase-LICENSE.txt`), gói sẵn trong `js/firebase.js`.
