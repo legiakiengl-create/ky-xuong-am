@@ -36,7 +36,7 @@
       ['Nốt trắng chấm dôi ngân mấy phách đen?', ['3 phách', '2 phách rưỡi', '4 phách', '2 phách'], 'Trắng là hai phách, thêm một nửa là một phách.'],
       ['Từ Mi lên Fa là quãng gì?', ['2 thứ', '2 trưởng', '3 thứ', '1 đúng'], 'Mi và Fa liền bậc và chỉ cách nhau nửa cung.'],
       ['Quãng trên khuông là quãng gì?', ['3 trưởng', '3 thứ', '4 đúng', '2 trưởng'], 'Đô lên Mi có ba bậc và rộng hai cung.', { a: 'C4E4', m: '4/4' }],
-      ['Ô nhịp này đọc âm tiết thế nào?', ['ta-i ti', 'ti ta ti', 'ta ti-ti', 'ti-ti ta'], 'Đen chấm dôi đọc "ta-i", móc đơn đọc "ti".', { a: 'C3C', m: '2/4', r: 1 }]
+      ['Máy đếm hai tiếng cho ô nhịp này. Em gõ mấy cái?', ['Hai cái', 'Một cái', 'Ba cái', 'Bốn cái'], 'Đen chấm dôi gõ một cái, móc đơn gõ một cái. Nốt dài chỉ gõ lúc vào.', { a: 'C3C', m: '2/4', r: 1 }]
     ],
     4: [
       ['Trong nhịp 3/4, phách nào mạnh?', ['Phách 1', 'Phách 2', 'Phách 3', 'Phách 1 và 3'], 'Nhịp ba có một phách mạnh rồi hai phách nhẹ.'],
@@ -117,7 +117,7 @@
       ['Móc đơn chấm dôi bằng mấy móc kép?', ['3', '2', '4', '1'], 'Móc đơn là hai móc kép, dấu chấm thêm một.'],
       ['Sau móc đơn chấm dôi cần gì để đủ một phách đen?', ['Một móc kép', 'Một móc đơn', 'Hai móc kép', 'Một nốt đen'], '3 + 1 = 4 móc kép.'],
       ['Nốt nào ngân trọn một ô nhịp 3/8?', ['Đen chấm dôi', 'Nốt đen', 'Nốt trắng', 'Trắng chấm dôi'], 'Ba móc đơn bằng một nốt đen chấm dôi.'],
-      ['Hình này đọc âm tiết thế nào?', ['ti-ri ti', 'ti ti-ri', 'tim-ri', 'ti-ri-ti-ri'], 'Hai móc kép đi trước, móc đơn theo sau: kép trước.', { a: 'C/C/C', m: '2/4', r: 1, p: 1 }],
+      ['Hình này dài một phách. Em gõ mấy cái?', ['Ba cái', 'Hai cái', 'Một cái', 'Bốn cái'], 'Hai móc kép rồi một móc đơn: ba cái trong một tiếng máy đếm, hai cái đầu nhanh.', { a: 'C/C/C', m: '2/4', r: 1, p: 1 }],
       ['Nhóm nào đủ một phách đen?', ['Móc đơn chấm dôi, móc kép', 'Móc đơn, móc kép', 'Ba móc kép', 'Hai móc đơn, một móc kép'], 'Đổi hết ra móc kép rồi cộng: phải được 4.'],
       ['Adagio là tốc độ thế nào?', ['Chậm', 'Nhanh', 'Vừa phải', 'Hơi nhanh'], 'Adagio chậm hơn Andante.'],
       ['Nhịp 3/8 có mấy phách mạnh trong một ô?', ['1, ở móc đơn đầu', '2', '3', 'Không có'], 'Giống nhịp 3/4: mạnh, nhẹ, nhẹ.']

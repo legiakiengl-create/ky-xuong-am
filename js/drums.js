@@ -1,8 +1,10 @@
-// Các bộ gõ. Tiếng nằm trong samples.js, thu âm thật và cắt gọn. r: tay phải (tiết tấu), l: tay trái, dem: tiếng đếm phách mạnh, chọn khác tiếng gõ để không lẫn.
+// Các bộ tiếng gõ cho phần tiết tấu. Tiếng nằm trong samples.js, thu âm thật và cắt gọn. r: các tiếng chồng nhau, mỗi tiếng kèm độ to.
+// Máy đếm nhịp có tiếng riêng (audio.js), không lấy từ đây, để tai tách được phách và nốt.
 (function (G) {
   const KITS = {
-    jazz: { name: 'Trống jazz mộc', r: 'vanh', l: 'tram', dem: 'gotram' }, wood: { name: 'Woodblock', r: 'gocao', l: 'gotram', dem: 'vanh' }, con: { name: 'Trống con khô', r: 'con', l: 'tram', dem: 'gotram' },
-    phach: { name: 'Phách gỗ', r: 'phach', l: 'gotram', dem: 'vanh' }, cajon: { name: 'Cajon', r: 'cajcao', l: 'cajtram', dem: 'gotram' }, vo: { name: 'Vỗ tay', r: 'tay', l: 'cajtram', dem: 'gotram' }
+    jazz: { name: 'Trống jazz mộc', r: [['con', .8], ['tram', .7]] }, wood: { name: 'Woodblock', r: [['gotram', 1]] }, con: { name: 'Trống con khô', r: [['con', 1]] },
+    phach: { name: 'Phách gỗ', r: [['phach', 1]] }, cajon: { name: 'Cajon', r: [['cajcao', 1]] }, vo: { name: 'Vỗ tay', r: [['tay', 1.1]] }
   }, OLD = { trong: 'jazz', hoi: 'con' };
-  G.Drum = { KITS, id: k => KITS[k] ? k : OLD[k] || 'jazz', kit: k => KITS[G.Drum.id(k)] };
+  const id = k => KITS[k] ? k : OLD[k] || 'jazz', kit = k => KITS[id(k)];
+  G.Drum = { KITS, id, kit, tieng: k => kit(k).r.map(x => x[0]) };
 })(typeof window !== 'undefined' ? window : globalThis);

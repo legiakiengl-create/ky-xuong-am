@@ -4,7 +4,7 @@ App luyện thi nhạc viện bằng tiếng Việt, chạy ngay trong trình du
 
 - 650 bài xướng âm, hát vào micro và được chấm từng nốt: 525 bài chép từ sách, 125 bài đổi hóa biểu để đủ bài cho các giọng nhiều dấu
 - 1.136 câu nhạc và đoạn nhạc thẩm âm dài 2, 4, 8 ô nhịp, có bản nhạc đối chứng
-- 208 bài tiết tấu, gõ bằng tiếng trống jazz và woodblock thu thật
+- 208 bài tiết tấu, gõ theo máy đếm nhịp: mỗi nốt một cái, nốt dài thì để máy đếm cho đủ phách
 - 260 đề thẩm âm, 260 câu nhạc lý, lịch học theo ngày thi
 - Tìm bài theo chặng hoặc theo số dấu hóa
 - Đăng nhập bằng Google, tiến độ tự sao lưu và đồng bộ giữa các máy
@@ -69,6 +69,13 @@ Sách rất ít bài có 5, 6, 7 dấu hóa. App lấy bài của giọng cùng 
 
 Các bài trong `js/songs3.js` do máy đọc từ bản quét rồi soát lại. Nốt hoa mỹ nhỏ, sắc thái và ô nghỉ dành cho đàn đệm được bỏ; đoạn có hai lần kết thì giữ lần sau. Thấy ô nào khác sách thì sửa thẳng chuỗi nốt của bài đó, ký hiệu ghi ở đầu `js/songs.js`.
 
+## Gõ tiết tấu với máy đếm nhịp
+
+- Máy đếm kêu một tiếng "tích" cho mỗi phách, tiếng đầu ô cao và vang hơn. Nhịp có số 8 ở dưới đếm theo móc đơn, 2/2 đếm theo nốt trắng, còn lại đếm theo nốt đen.
+- Mỗi nốt gõ đúng một cái. Nốt tròn gõ một cái, máy đếm bốn tiếng. Gõ thừa một cái bị trừ bằng bỏ sót một nốt.
+- Dưới khuông có số phách: số đậm và dấu chấm là chỗ gõ, số nhạt là phách chỉ có máy đếm. Gõ trúng thì nốt sáng lên ngay, gõ thừa thì hiện vòng rỗng màu đỏ.
+- Mục **Máy đếm nhịp, âm lượng, tốc độ** ở cuối bài chỉnh độ to của máy đếm và tiếng trống, tốc độ, và cho tắt máy đếm trong bài để tự giữ phách.
+
 ## Các tệp chính
 
 | Tệp | Nội dung |
@@ -80,7 +87,8 @@ Các bài trong `js/songs3.js` do máy đọc từ bản quét rồi soát lại
 | `js/phrases.js` | Câu nhạc, đoạn nhạc thẩm âm soạn riêng cho app |
 | `js/rhythm.js`, `js/quiz.js` | Bài tiết tấu và câu hỏi nhạc lý |
 | `js/scoring.js` | Dò giọng hát theo bài, chấm điểm hát và gõ |
-| `js/audio.js`, `js/drums.js` | Phát âm thanh, các bộ tiếng gõ |
+| `js/audio.js`, `js/drums.js` | Phát âm thanh, máy đếm nhịp, các bộ tiếng gõ |
+| `js/view-rhythm.js` | Phần gõ tiết tấu |
 | `js/samples.js`, `js/piano.js` | Tiếng trống, bộ gõ và piano thu thật |
 | `js/notation.js` | Khắc bản nhạc |
 | `js/view-*.js` | Từng trang của app; `js/view-dau.js` là phần Theo số dấu hóa |

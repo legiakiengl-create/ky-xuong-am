@@ -5,12 +5,12 @@
 
   // ---------- Lưu trữ: luôn nằm trên máy người học; có đăng nhập thì cloud.js đồng bộ thêm ----------
   const DEF = {
-    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, dau: 0, oct: 0, kit: 'jazz', bed: true, syl: true, volGo: 100, volNen: 100, mic: '' },
+    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, dau: 0, oct: 0, kit: 'jazz', bed: true, so: true, volGo: 100, volNen: 100, mic: '' },
     ui: { tab: 'home', lv: 1, open: null, ses: null, at: 0, sk: 'tt', lym: 'bai', ttm: 'bo', ttk: 1, xam: 'sach', gk: 'gam', gi: 0, tam: 'cau', ck: 'cn', ci: 1, nghe: 'hat', cham: false, de: 1, gaf: 'bo', gak: 1, bpms: {}, bars: 8, clef: 'sol', seed: 2, met: true, form: 'don', dir: 'rand', ban: 'chang', dau: 0, dk: 0, loc: 'chang', gt: '', gtp: {}, gtl: '' },
     me: { name: '', date: '', from: 1, per: 5, acc: 7, set: false }, ex: {}, rhy: {}, hist: [], iv: {}, ear: {}, done: {}, song: {}, de: {}, fin: {}, mine: [], draft: null
   };
   let S = structuredClone(DEF); const KEY = 'ky-xuong-am';
-  function merge(o) { for (const k in DEF) if (o[k] !== undefined && o[k] !== null) S[k] = Array.isArray(DEF[k]) ? (Array.isArray(o[k]) ? o[k] : []) : typeof DEF[k] === 'object' && DEF[k] ? { ...DEF[k], ...o[k] } : o[k]; delete S.set.sach; /* mã mở sách của bản cũ, nay không dùng */ }
+  function merge(o) { for (const k in DEF) if (o[k] !== undefined && o[k] !== null) S[k] = Array.isArray(DEF[k]) ? (Array.isArray(o[k]) ? o[k] : []) : typeof DEF[k] === 'object' && DEF[k] ? { ...DEF[k], ...o[k] } : o[k]; delete S.set.sach; delete S.set.syl; /* mã mở sách và âm tiết của bản cũ, nay không dùng */ }
   const write = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }, save = K.save = () => { write(); if (K.onsave) K.onsave(); };
   // nhận bản đã gộp từ nhiều máy; đổi sang tiến độ của tài khoản khác (giữ cài đặt riêng của máy)
   K.adopt = P => { P = structuredClone(P); for (const k of ['ex', 'rhy', 'iv', 'ear', 'hist', 'done', 'song', 'de', 'fin', 'mine']) if (P[k]) S[k] = P[k]; Object.assign(S.me, P.me); Object.assign(S.set, P.set); write(); };
@@ -40,6 +40,14 @@
   const svg = K.svg = s => { const t = document.createElement('template'); t.innerHTML = s; return t.content.firstElementChild; }, ic = K.ic = (n, z = 22) => svg(icon(n, z));
   const btn = K.btn = (t, f, c = '', a = {}) => h('button', { type: 'button', cls: 'btn ' + c, onclick: f, ...a }, t);
   K.ibtn = (i, t, f, c = '', a = {}) => btn([ic(i, 20), t], f, c, a);
+  // Đưa dòng nhạc đang đọc (tung độ y trong khuông sc) vào khoảng nhìn từ a tới z. Chỉ cuộn khi dòng kế tiếp sắp khuất, và cuộn thì đưa dòng đang đọc lên đầu,
+  // nên đọc được nhiều dòng liền mà màn hình đứng yên
+  K.eye = (Vw, sc, y, a, z) => {
+    const R = Vw.rows, n = R.length - 1, i = Math.max(0, R.findIndex(r => r[0] === y)), o = sc.getBoundingClientRect().top, top = o + R[i][0];
+    const d = top < a ? top - a : o + R[Math.min(i + 1, n)][1] > z ? Math.min(top - a, o + R[n][1] - z) : 0; if (Math.abs(d) > 4) scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  };
+  // mép dưới của khoảng nhìn: nằm trên thanh điều hướng và thanh của buổi học
+  K.san = () => Math.min(...['#rail', '.foot'].map(q => { const e = $(q), t = e ? e.getBoundingClientRect().top : 0; return t > 0 ? t : innerHeight; }));
   // Hàng nút lúc đang nghe hay hát chỉ còn nút Dừng (và thanh micro): giữ đúng khoảng trống cũ để bản nhạc bên dưới đứng yên, và dính ở mép màn hình cho dễ bấm
   K.hang = (el, on, ...kids) => {
     const H = +el.dataset.h || el.offsetHeight; el.textContent = ''; el.classList.toggle('dinh', !!on); el.style.removeProperty('--bu'); delete el.dataset.h; add(el, ...kids); if (!on) return;

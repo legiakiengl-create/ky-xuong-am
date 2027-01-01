@@ -43,12 +43,13 @@
   // mở sẵn các tiếng sắp dùng để lần gõ đầu tiên không bị trễ
   let want = []; function warm(names) { want = names; if (!ready()) return; const L = names.flatMap(n => (G.SAMPLES.data[n] || []).map((_, i) => [n, i])).filter(([n, i]) => !bank[n + i]); (function f() { const x = L.shift(); if (!x) return; try { buf(...x); } catch (e) { return; } setTimeout(f, 0); })(); }
   G.onSamples = () => warm(want);
-  function hit(name, t = 0, v = 1, pan = 0, back) {
-    on(); if (!ready() || !G.SAMPLES.data[name]) return; const N = G.SAMPLES.data[name].length, i = turn[name] = ((turn[name] || 0) + 1) % N, s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf(name, i); g.gain.value = v; s.connect(g);
-    let n = g; if (pan && ctx.createStereoPanner) { n = ctx.createStereoPanner(); n.pan.value = pan; g.connect(n); } n.connect(back ? nen : go); s.onended = () => { live = live.filter(x => x !== s); }; live.push(s); s.start(Math.max(t, ctx.currentTime));
+  // name: một tiếng, hoặc nhiều tiếng chồng nhau [[tên, độ to], …]
+  function hit(name, t = 0, v = 1) {
+    if (Array.isArray(name)) return name.forEach(([n, a]) => hit(n, t, v * a));
+    on(); if (!ready() || !G.SAMPLES.data[name]) return; const N = G.SAMPLES.data[name].length, i = turn[name] = ((turn[name] || 0) + 1) % N, s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf(name, i); g.gain.value = v; s.connect(g); g.connect(go); s.onended = () => { live = live.filter(x => x !== s); }; live.push(s); s.start(Math.max(t, ctx.currentTime));
   }
   // gõ cả câu; các nốt nối trường độ chỉ gõ một lần
-  function beat(ev, t0, bpm, name, meter, v = 1, pan = 0, from = 0, to = 1e9) { const M = T.METERS[meter].bar, s = spt(bpm); T.sound(ev).forEach(e => { if (e.t >= from && e.t < to) hit(name, t0 + (e.t - from) * s, v * (e.t % M === 0 ? 1 : .84), pan); }); }
+  function beat(ev, t0, bpm, name, meter, v = 1) { const M = T.METERS[meter].bar, s = spt(bpm); T.sound(ev).forEach(e => hit(name, t0 + e.t * s, v * (e.t % M === 0 ? 1 : .88))); }
   // độ trễ loa do trình duyệt báo, tính bằng mili giây
   const lag = () => ctx ? Math.round(1000 * Math.min(.4, ctx.outputLatency || ctx.baseLatency || 0)) : 0;
   // thời điểm thật của một lần chạm, lấy theo dấu thời gian của sự kiện
@@ -56,11 +57,16 @@
   function stop() { live.forEach(n => { try { n.onended = null; n.stop(0); n.disconnect(); } catch (e) { } }); live = []; }
   const spt = bpm => 60 / bpm / 12;
   function events(ev, t0, bpm, from = 0, to = 1e9, v, tr = 0) { const s = spt(bpm); T.sound(ev).forEach(e => { if (e.t >= from && e.t < to) note(T.midi(e.n) + tr, t0 + (e.t - from) * s, e.d * s, v); }); }
-  const mid = meter => ({ '4/4': 24, '2/2': 24, '6/8': 18, '12/8': 36, '6/4': 36 })[meter] || -1;
-  // đếm phách: phách mạnh có tiếng gỗ, các phách còn lại là hi-hat khép nhẹ
-  function metro(meter, t0, bpm, bars, v = 1, snd = 'vanh') { const M = T.METERS[meter], u = M.sub || M.tick || M.beat, s = spt(bpm), md = mid(meter); for (let t = 0; t < bars * M.bar; t += u) { const p = t % M.bar, w = t0 + t * s; if (!p) hit(snd, w, v * .8, 0, 1); else if (p === md) hit(snd, w, v * .42, 0, 1); hit('hat', w, v * (!p ? .3 : p % M.beat ? .28 : .5), 0, 1); } }
-  // nhịp nền: hi-hat khép nhẹ từng phách, trống lớn chạm khẽ ở phách mạnh; lite: chỉ hi-hat, dùng cho bài hai tay
-  function bed(meter, t0, bpm, bars, v = 1, lite) { const M = T.METERS[meter], u = M.sub || M.tick || M.beat, s = spt(bpm), md = mid(meter); for (let t = 0; t < bars * M.bar; t += u) { const p = t % M.bar, w = t0 + t * s; hit('hat', w, v * (!p ? .55 : p % M.beat ? .22 : .38), 0, 1); if (lite) continue; if (!p) hit('kick', w, v, 0, 1); else if (p === md) hit('kick', w, v * .55, 0, 1); } }
+  // ---------- Máy đếm nhịp: mỗi phách đúng một tiếng "tích" ngắn, mảnh, cao, khác hẳn mọi tiếng trống nên không lẫn với nốt đang gõ ----------
+  // phách của từng loại nhịp: nhịp có số 8 ở dưới đếm theo móc đơn, 2/2 đếm theo nốt trắng, còn lại đếm theo nốt đen
+  const phach = meter => T.METERS[meter].sub || (meter === '2/2' ? 24 : 12), nhom = meter => /^(6|9|12)\/8$/.test(meter) ? 18 : meter === '6/4' ? 36 : meter === '4/4' ? 24 : 0;
+  // đếm vào: ít nhất ba tiếng và gần hai giây để kịp bắt tốc độ
+  const vao = (meter, bpm) => { const M = T.METERS[meter].bar, n = M / phach(meter); let k = 1; while (k * n < 3 || k * M * spt(bpm) < 1.9) k++; return k; };
+  const TICH = [[[2400, .5, .0062], [3950, .45, .0045], [6200, .28, .003]], [[3200, .62, .013], [4800, .42, .0085], [7900, .22, .0045]]], tich = [];
+  function tiengMay(k) { if (tich[k]) return tich[k]; const sr = 48000, n = sr * (k ? .09 : .05), b = new AudioBuffer({ numberOfChannels: 1, length: n, sampleRate: sr }), d = b.getChannelData(0), r = T.rng(7); let top = 0; for (let i = 0; i < n; i++) { const t = i / sr; let x = .22 * (2 * r() - 1) * Math.exp(-t / .0012); TICH[k].forEach(([f, a, e]) => { x += a * Math.exp(-t / e) * Math.sin(2 * Math.PI * f * t); }); d[i] = x * Math.min(1, t / .0003); top = Math.max(top, Math.abs(d[i])); } for (let i = 0; i < n; i++) d[i] /= top; return tich[k] = b; }
+  // k: 2 đầu ô nhịp, 1 đầu nhóm, 0 phách thường
+  function tick(t, k = 0, v = 1) { on(); const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tiengMay(k === 2 ? 1 : 0); g.gain.value = v * [.82, 1.05, .95][k]; s.connect(g); g.connect(nen); s.onended = () => { live = live.filter(x => x !== s); }; live.push(s); s.start(Math.max(t, ctx.currentTime)); }
+  function metro(meter, t0, bpm, bars, v = 1) { const M = T.METERS[meter].bar, u = phach(meter), g = nhom(meter), s = spt(bpm); for (let t = 0; t < bars * M; t += u) { const p = t % M; tick(t0 + t * s, !p ? 2 : g && p % g === 0 ? 1 : 0, v); } }
   // hợp âm chủ (thứ hòa thanh dùng bậc V trưởng) để xác lập giọng
   function cadence(p, t0, full) {
     const t = T.tonic(p.sig, p.mode); let r = T.midi({ ...t, o: 4 }); if (r > 67) r -= 12; if (p.clef === 'fa') r -= 12;
@@ -109,5 +115,5 @@
     for (let i = 0; i < K; i++) { const w = P.filter(x => x[0] > t0 + i * gap && x[0] < t0 + i * gap + .45), top = Math.max(...w.map(x => x[1])); if (top > Math.max(.2 * max, floor * 5)) hits.push((w.find(x => x[1] > top * .4)[0] - t0 - i * gap) * 1000); }
     if (hits.length < 5) return null; const m = Score.med(hits); return hits.filter(h => Math.abs(h - m) < 25).length >= 5 ? Math.round(m) : null;
   }
-  const Au = G.Au = { on, now, note, hit, beat, bed, warm, ready, setVol, lag, when, stop, spt, events, metro, cadence, openMic, closeMic, listen, hush, heard, record, endRecord, calibrate, devices, device: '', get mic() { return mic; } };
+  const Au = G.Au = { on, now, note, hit, beat, tick, phach, vao, warm, ready, setVol, lag, when, stop, spt, events, metro, cadence, openMic, closeMic, listen, hush, heard, record, endRecord, calibrate, devices, device: '', get mic() { return mic; } };
 })(window);

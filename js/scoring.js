@@ -89,12 +89,14 @@
     const den = 1 + extra * .5 / Math.max(1, n);
     return { pitch: pt ? 100 * ps / pt / den : 0, rhythm: n ? 100 * rs / n / den : 0, ans: am, got: bm, extra, missing: pairs.filter(p => p[1] === null).length };
   }
+  // lần gõ cách nốt thứ i bao xa (ms) thì vẫn tính là gõ nốt đó: không quá nửa đường tới nốt bên cạnh
+  const near = (target, i) => Math.min(200, Math.min(i ? target[i] - target[i - 1] : 400, i < target.length - 1 ? target[i + 1] - target[i] : 400) / 2);
   // Gõ tiết tấu: ghép lần gõ gần nhất với từng nốt (ms)
   function taps(target, hits, offset = 0) {
     const H = hits.map(h => h - offset), used = new Set();
-    const r = target.map((t, i) => { const gap = Math.min(i ? t - target[i - 1] : 400, i < target.length - 1 ? target[i + 1] - t : 400), lim = Math.min(200, gap / 2); let b = -1; H.forEach((h, k) => { if (!used.has(k) && Math.abs(h - t) <= lim && (b < 0 || Math.abs(h - t) < Math.abs(H[b] - t))) b = k; }); if (b < 0) return null; used.add(b); return H[b] - t; });
+    const r = target.map((t, i) => { const lim = near(target, i); let b = -1; H.forEach((h, k) => { if (!used.has(k) && Math.abs(h - t) <= lim && (b < 0 || Math.abs(h - t) < Math.abs(H[b] - t))) b = k; }); if (b < 0) return null; used.add(b); return H[b] - t; });
     const g = r.filter(x => x !== null), ok = x => x === null ? 0 : Math.abs(x) <= 50 ? 1 : Math.abs(x) <= 90 ? .6 : .2;
-    const extra = H.length - used.size; return { dev: r, extra, more: H.filter((_, k) => !used.has(k)), bias: g.length ? med(g) : 0, score: Math.max(0, 100 * r.reduce((s, x) => s + ok(x), 0) / target.length - extra * 100 / target.length * .5) };
+    const extra = H.length - used.size; return { dev: r, extra, more: H.filter((_, k) => !used.has(k)), bias: g.length ? med(g) : 0, score: Math.max(0, 100 * r.reduce((s, x) => s + ok(x), 0) / target.length - extra * 100 / target.length) }; // gõ thừa một cái trừ bằng bỏ sót một nốt
   }
   // Tách tiếng hát không theo nhịp thành các nốt ổn định. Nốt lặp lại cùng cao độ được tách ở chỗ tiếng hạ xuống giữa hai âm tiết.
   function segments(frames) {
@@ -119,5 +121,5 @@
     const st = best.r.map(x => x === null ? 'mat' : Math.abs(x) <= C.ok ? 'dung' : Math.abs(x) <= C.near ? 'lech' : 'sai');
     return { ok: true, cents: best.r, st, score: 100 * st.reduce((s, x) => s + ({ dung: 1, lech: .6 }[x] || 0), 0) / n };
   }
-  G.Score = { segments, echo, CFG, med, pitch, sing, dictation, taps };
+  G.Score = { segments, echo, CFG, med, pitch, sing, dictation, taps, near };
 })(typeof window !== 'undefined' ? window : globalThis);

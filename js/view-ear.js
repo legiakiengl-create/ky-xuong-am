@@ -186,7 +186,7 @@
     }
     if (g === 'de') { const no = Math.max(1, Math.min(DE, u.de || 1)); add(b, K.shelf(Array.from({ length: DE }, (_, i) => ({ n: i + 1, id: 'ta:' + lv + ':' + (i + 1), t: 'Đề ' + (i + 1) })), 'ta:' + lv + ':' + no, x => set({ de: x.n })), h('h2', {}, 'Đề số ' + no)); return K.paper(b, lv, no, { id: 'ta:' + lv + ':' + no, next: no < DE ? () => { set({ de: no + 1 }); scrollTo(0, 0); } : null, nextLabel: 'Sang đề ' + (no + 1) }); }
     add(b, seg((g === 'lai' ? LAI : BIET).map(k => [k, EAR[k]]), md, v => set({ tam: v }), 'Dạng câu hỏi')); if (md === 'quang') add(b, sel('dir', 'Hướng của quãng', [['rand', 'Trộn lẫn'], ['up', 'Đi lên'], ['down', 'Đi xuống'], ['both', 'Vang cùng lúc']], u.dir, v => set({ dir: v }), 'inl'));
-    if (md === 'tt') { const p = K.rhyCut(lv, u.rseed || (u.rseed = K.seed()), 2) || Gen.rhythm(lv, u.rseed, 2); return K.rhythm(b, { ...p, lv, tip: 'Nghe hai ô nhịp, nhẩm âm tiết trong đầu, đếm vào rồi gõ lại. Nốt nhạc hiện ra sau khi chấm.' }, { hide: true, next: () => set({ rseed: K.seed() }), nextLabel: 'Câu khác' }); }
+    if (md === 'tt') { const p = K.rhyCut(lv, u.rseed || (u.rseed = K.seed()), 2) || Gen.rhythm(lv, u.rseed, 2); return K.rhythm(b, { ...p, lv, tip: 'Nghe hai ô nhịp, nhẩm lại trong đầu, chờ máy đếm vào rồi gõ. Nốt nhạc hiện ra sau khi chấm.' }, { hide: true, next: () => set({ rseed: K.seed() }), nextLabel: 'Câu khác' }); }
     if (g === 'lai') return listen(b, { ...echoTask(md, lv), kind: md }, lv, { how: HOW[md], next: K.refresh, nextLabel: 'Câu khác' }); quiz(b, md, 15);
   };
 })();

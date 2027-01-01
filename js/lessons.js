@@ -14,8 +14,8 @@
       ] },
     { short: 'Móc đơn, dấu lặng', hi: 'Phách bây giờ được chia đôi. Em đếm "một và hai và" cho thầy nghe nào.',
       aims: ['Chia đôi phách thật đều với hai nốt móc đơn.', 'Phân biệt lặng đen và lặng đơn khi gõ.', 'Đọc trơn các bài Đô trưởng có móc đơn ở nhịp 2/4.'],
-      traps: [['Hai móc đơn thành "dài, ngắn".', 'Gõ chậm ở tốc độ 60, miệng đọc "ti-ti" đều nhau.'], ['Gặp lặng đơn thì dừng cả phách.', 'Đếm chữ "và" vào đúng chỗ lặng.'], ['Càng nhiều móc đơn càng nhanh.', 'Bật nhịp nền và gõ chân theo phách.']],
-      off: ['Vỗ tay phách, miệng đọc "ti-ti" rồi đổi lại: vỗ móc đơn, miệng đếm phách.', 'Chép tay bốn ô nhịp 2/4 bất kỳ, tự kiểm đủ hai phách.'],
+      traps: [['Hai móc đơn thành "dài, ngắn".', 'Gõ ở mức Chậm, nghe cho cái thứ hai rơi đúng giữa hai tiếng máy đếm.'], ['Gặp lặng đơn thì dừng cả phách.', 'Đếm chữ "và" vào đúng chỗ lặng.'], ['Càng nhiều móc đơn càng nhanh.', 'Bật máy đếm nhịp và bám theo từng tiếng.']],
+      off: ['Chân gõ phách, tay vỗ móc đơn: mỗi lần chân chạm đất, tay vỗ hai cái đều nhau.', 'Chép tay bốn ô nhịp 2/4 bất kỳ, tự kiểm đủ hai phách.'],
       ses: [
         ['Chia đôi một phách', 'Hai móc đơn đều tăm tắp.', ['ly:doc', 'tt:1', 'tt:2', 'gam:gam', 'xa:11', 'xa:14', 'ga:1', 'nn:1', 'cn:1', 'ta:1']],
         ['Lặng đơn, lặng đen', 'Nghỉ đúng nửa phách và một phách.', ['ly', 'tt:3', 'tt:4', 'gam:m2', 'xa:31', 'xa:21', 'xa:17', 'ga:3', 'cn:2', 'cn:3', 'ta:2']],
@@ -25,7 +25,7 @@
     { short: 'Đen chấm dôi', hi: 'Một rưỡi phách, nửa phách. Hình tiết tấu này có mặt trong rất nhiều dân ca, nên tập kỹ một lần dùng mãi.',
       aims: ['Ngân nốt đen chấm dôi đủ một phách rưỡi.', 'Đặt nốt móc đơn đúng nửa sau phách hai.', 'Hiểu dấu nối và dấu chấm dôi viết khác mà nghe giống.'],
       traps: [['Nốt chấm dôi bị rút ngắn thành nốt đen.', 'Đếm "một và hai", gõ móc đơn vào chữ "và" cuối.'], ['Nốt móc đơn bị nhấn mạnh.', 'Hát nốt móc đơn nhẹ, dẫn vào phách một của ô sau.'], ['Quên lấy hơi vì nốt ngân dài.', 'Lấy hơi sau nốt móc đơn cuối câu, không cắt nốt chấm dôi.']],
-      off: ['Đi bộ mỗi bước một phách, miệng hát "ta-i ti" theo bước chân.', 'Tìm ba chỗ có nốt chấm dôi trong một bài dân ca em thuộc, hát lại thật chậm.'],
+      off: ['Đi bộ mỗi bước một phách, vỗ tay đen chấm dôi, móc đơn theo bước chân.', 'Tìm ba chỗ có nốt chấm dôi trong một bài dân ca em thuộc, hát lại thật chậm.'],
       ses: [
         ['Từ dấu nối đến chấm dôi', 'Ngân đủ một phách rưỡi.', ['ly:doc', 'tt:1', 'tt:2', 'gam:gam', 'xa:42', 'xa:50', 'ga:1', 'nn:1', 'cn:1', 'ta:1']],
         ['Chấm dôi và móc đơn', 'Không để nốt móc đơn vào sớm.', ['ly', 'tt:3', 'tt:4', 'gam:rai', 'xa:44', 'xa:49', 'ga:3', 'cn:2', 'cn:3', 'ta:2']],
@@ -94,8 +94,8 @@
       ] },
     { short: 'Móc kép, nhịp 3/8', hi: 'Phách chia làm bốn. Đừng nghĩ là nhanh, hãy nghĩ là nhỏ và đều.',
       aims: ['Phân biệt bốn hình: bốn kép, kép trước, kép sau, móc giật.', 'Đếm nhịp 3/8 theo móc đơn.', 'Hát được dân ca Nam Bộ có nốt móc kép.'],
-      traps: [['Kép trước và kép sau bị đảo cho nhau.', 'Đọc âm tiết: "ti-ri ti" là kép trước, "ti ti-ri" là kép sau.'], ['Móc giật thành chùm ba.', 'Gõ bốn kép đều trước, rồi chỉ giữ nốt một và nốt bốn.'], ['Đến đoạn móc kép thì chạy.', 'Tập ở tốc độ 50, tăng mỗi lần 6.']],
-      off: ['Đọc "ti-ri-ti-ri" theo nhịp bước chân, đổi hình sau mỗi bốn bước.', 'Lấy một câu dân ca có móc kép, chép lại tiết tấu bằng tay.'],
+      traps: [['Kép trước và kép sau bị đảo cho nhau.', 'Kép trước là ngắn ngắn, dài. Kép sau là dài, ngắn ngắn. Gõ xen kẽ hai hình cho quen tai.'], ['Móc giật thành chùm ba.', 'Gõ bốn kép đều trước, rồi chỉ giữ nốt một và nốt bốn.'], ['Đến đoạn móc kép thì chạy.', 'Tập ở tốc độ 50, tăng mỗi lần 6.']],
+      off: ['Vỗ bốn móc kép theo nhịp bước chân, đổi hình sau mỗi bốn bước.', 'Lấy một câu dân ca có móc kép, chép lại tiết tấu bằng tay.'],
       ses: [
         ['Phách chia bốn', 'Bốn móc kép đều, không gấp.', ['ly:doc', 'tt:1', 'tt:2', 'gam:gam', 'xa:128', 'xa:146', 'xa:A42', 'ga:1', 'nn:1', 'cn:1', 'ta:1']],
         ['Kép trước, kép sau', 'Nhìn hình nào đọc ngay hình đó.', ['ly', 'tt:3', 'tt:4', 'gam:m3:1', 'xa:132', 'xa:A50', 'xa:A52', 'ga:3', 'cn:2', 'cn:3', 'ta:2']],
@@ -104,8 +104,8 @@
       ] },
     { short: 'Chùm ba, đảo phách', hi: 'Đây là chặng thầy thích nhất: chỗ nhấn không nằm ở chỗ em tưởng.',
       aims: ['Chia ba một phách thật đều.', 'Nhấn đúng nốt đảo phách mà chân vẫn giữ phách.', 'Nắm Son trưởng và Mi thứ, cả dạng hòa âm.'],
-      traps: [['Chùm ba thành "kép trước".', 'Đọc "tri-o-la", ba chữ dài bằng nhau.'], ['Đảo phách làm lệch cả nhịp.', 'Chân gõ phách không đổi, chỉ có miệng và tay đảo.'], ['Quên Rê thăng trong Mi thứ hòa âm.', 'Hát Mi, Rê thăng, Mi trước khi vào bài.']],
-      off: ['Chân gõ phách, tay vỗ "ti ta ti" một phút không ngừng.', 'Đổi liên tục hai móc đơn và chùm ba trên cùng một phách, mỗi thứ bốn lần.'],
+      traps: [['Chùm ba thành "kép trước".', 'Gõ ba cái cách đều nhau trong một tiếng máy đếm, không cái nào vội.'], ['Đảo phách làm lệch cả nhịp.', 'Chân gõ phách không đổi, chỉ có miệng và tay đảo.'], ['Quên Rê thăng trong Mi thứ hòa âm.', 'Hát Mi, Rê thăng, Mi trước khi vào bài.']],
+      off: ['Chân gõ phách, tay vỗ móc đơn, đen, móc đơn một phút không ngừng.', 'Đổi liên tục hai móc đơn và chùm ba trên cùng một phách, mỗi thứ bốn lần.'],
       ses: [
         ['Hai hay ba', 'Đổi giữa móc đơn và chùm ba không lệch phách.', ['ly:doc', 'tt:1', 'tt:2', 'gam:gam', 'gam:gam:1', 'xa:170', 'xa:197', 'xa:194', 'ga:1', 'nn:1', 'cn:1', 'ta:1']],
         ['Đảo phách', 'Nhấn nốt giữa, chân vẫn vững.', ['ly', 'tt:3', 'tt:4', 'gam:rai:1', 'xa:A37', 'xa:198', 'xa:168', 'ga:3', 'cn:2', 'cn:3', 'ta:2']],

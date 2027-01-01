@@ -25,14 +25,14 @@
   // hóa biểu bằng lời: "3 dấu thăng (Fa thăng, Đô thăng, Son thăng)"
   const HB = K.hoaBieu = (s, short) => s ? Math.abs(s) + ' dấu ' + (s > 0 ? 'thăng' : 'giáng') + (short ? '' : ' (' + (s > 0 ? T.SHARPS : T.FLATS).slice(0, Math.abs(s)).map(l => nm({ l, a: Math.sign(s) })).join(', ') + ')') : 'không có dấu thăng hoặc giáng';
   const kit = () => Drum.kit(K.S.set.kit).r, tri = (s, m, d = 0, ht) => { const b = T.dia({ ...T.tonic(s, m), o: 4 }) + d; return [0, 2, 4].map(i => { const n = T.fromDia(b + i, s); if (ht && (d + i) % 7 === 6) n.a++; return nm(n); }).join(', '); };
-  // một nhóm tiết tấu: hình nốt, tên, âm tiết, bấm để nghe
+  // một nhóm tiết tấu: hình nốt, tên, dài mấy phách, gõ mấy cái; bấm để nghe máy đếm và tiếng trống
   function cell(c) {
-    let t = 0; const ev = (c === 'h.' ? [36] : Gen.CELL[c]).map(x => { const e = x < 0 ? { r: true, d: -x, t } : { n: { l: 6, a: 0, o: 4 }, d: x, t, ...(x === 4 ? { trip: true } : {}) }; t += Math.abs(x); return e; }), len = t, sy = K.syl(ev), d = h('div'), txt = ev.map((e, i) => e.r ? '(nghỉ)' : sy[i]).join(' ');
-    const w = h('button', { type: 'button', cls: 'cell', 'aria-label': 'Nghe ' + CN[c], onclick: () => { K.halt(); const t0 = Au.now() + .1, s = Au.spt(72); for (let r = 0; r < 2; r++) { for (let q = 0; q < len; q += 12) Au.hit('hat', t0 + (r * len + q) * s, .45, 0, 1); Au.beat(ev, t0 + r * len * s, 72, kit(), '4/4'); } } }, d, h('b', {}, CN[c]), h('i', {}, txt)); K.later(() => K.onDraw(d, () => Staff.draw(d, { sig: 0, mode: 'maj', meter: '4/4', bars: 1, clef: 'sol', ev }, { rhythm: true, plain: true })), 0); return w;
+    let t = 0; const ev = (c === 'h.' ? [36] : Gen.CELL[c]).map(x => { const e = x < 0 ? { r: true, d: -x, t } : { n: { l: 6, a: 0, o: 4 }, d: x, t, ...(x === 4 ? { trip: true } : {}) }; t += Math.abs(x); return e; }), len = t, d = h('div'), go = ev.filter(e => !e.r).length, dai = K.soPhach(len / 12), txt = dai[0].toUpperCase() + dai.slice(1) + (go ? ', gõ ' + go + ' cái' : ', không gõ');
+    const w = h('button', { type: 'button', cls: 'cell', 'aria-label': 'Nghe ' + CN[c], onclick: () => { K.halt(); const t0 = Au.now() + .1, s = Au.spt(72); for (let r = 0; r < 2; r++) { for (let q = 0; q < len; q += 12) Au.tick(t0 + (r * len + q) * s, q ? 0 : 2); Au.beat(ev, t0 + r * len * s, 72, kit(), '4/4'); } } }, d, h('b', {}, CN[c]), h('i', {}, txt)); K.later(() => K.onDraw(d, () => Staff.draw(d, { sig: 0, mode: 'maj', meter: '4/4', bars: 1, clef: 'sol', ev }, { rhythm: true, plain: true })), 0); return w;
   }
   // ---------- Bài giảng ----------
   K.lecture = (box, lv, o = {}) => {
-    const L = LEVELS[lv - 1], forms = { tn: [['tn', 'tự nhiên']], ht: [['tn', 'tự nhiên'], ['ht', 'hòa âm (hòa thanh)']], gd: [['tn', 'tự nhiên'], ['ht', 'hòa âm (hòa thanh)'], ['gd', 'giai điệu']] }; Au.warm([kit(), 'hat', 'kick']);
+    const L = LEVELS[lv - 1], forms = { tn: [['tn', 'tự nhiên']], ht: [['tn', 'tự nhiên'], ['ht', 'hòa âm (hòa thanh)']], gd: [['tn', 'tự nhiên'], ['ht', 'hòa âm (hòa thanh)'], ['gd', 'giai điệu']] }; Au.warm(Drum.tieng(K.S.set.kit));
     const X = DHLY[lv]; add(box, say([h('p', {}, h('b', {}, 'Trọng tâm: '), X ? X.f : FOCUS[lv - 1]), h('p', {}, 'Bấm nghe từng ví dụ rồi đọc theo. Chưa cần thuộc ngay, lát nữa mình gặp lại trong bài hát.')], 'day'));
     add(box, h('h2', {}, 'Giọng')); if (lv === 15) add(box, h('ul', {}, L.keys.map(([s, m]) => h('li', {}, h('b', {}, T.keyName(s, m)), ': ' + Math.abs(s) + ' dấu ' + (s > 0 ? 'thăng' : 'giáng') + ', hợp âm chủ ' + tri(s, m) + '.'))));
     (lv === 15 ? [] : L.keys).forEach(([s, m]) => {
@@ -42,8 +42,8 @@
         add(box, h('p', { cls: 'cap' }, nm(t) + (mn ? ' thứ ' + n : ' trưởng')), d, h('p', { cls: 'gap' }, 'Khoảng cách các bậc, tính bằng cung: ' + gap.join(' – ')), h('div', { cls: 'row' }, ibtn('play', 'Nghe gam', () => { K.halt(); Au.events(g.ev, Au.now() + .1, 100); }, 'sm'), fi === F.length - 1 ? btn('Nghe hợp âm I – IV – V – I', () => { K.halt(); Au.cadence(g, Au.now() + .1, true); }, 'sm') : null)); K.onDraw(d, () => Staff.draw(d, up, { marks: Object.fromEntries(RN.map((x, i) => [i, x])) })); });
     });
     if (X) sister(box, L.sig);
-    add(box, h('h2', {}, 'Nhịp'), [...new Set([...L.meters, ...window.rhySet(lv).map(r => r.meter)])].map(m => h('div', { cls: 'row' }, h('b', { cls: 'met' }, m), h('span', { cls: 'grow' }, MET[m]), ibtn('tt', 'Nghe phách', () => { K.halt(); const t = Au.now() + .12; Au.bed(m, t, /^(2\/2|6\/4)$/.test(m) ? 132 : 80, m === '3/8' ? 4 : 2, 1.5); }, 'sm'))),
-      h('h2', {}, 'Nhóm tiết tấu'), h('p', { cls: 'sub' }, 'Bấm vào từng hình để nghe tiếng gõ, miệng đọc theo âm tiết bên dưới.'), h('div', { cls: 'cells' }, ((X && X.c) || NEW[lv] || ['q', 'ee', 'q.e', 'qr']).map(cell)),
+    add(box, h('h2', {}, 'Nhịp'), [...new Set([...L.meters, ...window.rhySet(lv).map(r => r.meter)])].map(m => h('div', { cls: 'row' }, h('b', { cls: 'met' }, m), h('span', { cls: 'grow' }, MET[m]), ibtn('tt', 'Nghe phách', () => { K.halt(); const t = Au.now() + .12; Au.metro(m, t, /^(2\/2|6\/4)$/.test(m) ? 132 : 80, m === '3/8' ? 4 : 2); }, 'sm'))),
+      h('h2', {}, 'Nhóm tiết tấu'), h('p', { cls: 'sub' }, 'Bấm vào từng hình để nghe. Tiếng "tích" là máy đếm phách, tiếng trống là chỗ em gõ.'), h('div', { cls: 'cells' }, ((X && X.c) || NEW[lv] || ['q', 'ee', 'q.e', 'qr']).map(cell)),
       h('h2', {}, 'Ghi nhớ'), h('ul', {}, (X ? X.m : MORE[lv]).map(x => h('li', {}, x))), K.book('L', lv), h('div', { cls: 'row' }, ibtn('check', K.st('ly:' + lv + ':doc') ? 'Đọc lại xong' : 'Đã đọc xong', () => { K.rec(o.id || 'ly:' + lv + ':doc', 100); if (o.next) o.next(); }, 'go')));
   };
   // hai giọng viết cùng chỗ trên khuông, số dấu thăng và dấu giáng cộng lại bằng bảy

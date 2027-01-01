@@ -29,12 +29,7 @@
     const paint = () => { Vw = Staff.draw(sc, p, vo ? { st2: st, marks, mv: 1 } : { st, marks }); if (frames.length) Vw.voice(frames, vo); };
     const clear = () => { st = {}; marks = {}; frames = []; graded = false; out.textContent = ''; }, put = (w, c, m) => w.is.forEach((i, k) => { st[i] = c; if (m && !k) marks[i] = m; });
     const reset = () => { K.halt(); busy = ''; tune.hidden = true; mt.off(); if (Vw) Vw.cursor(null); buttons(); };
-    // giữ dòng đang đọc trong tầm mắt: chỉ cuộn khi dòng kế tiếp sắp khuất, và cuộn thì đưa dòng đang đọc lên đầu, nên đọc được nhiều dòng liền mà màn hình đứng yên
-    function eye(y) {
-      const R = Vw.rows, n = R.length - 1, i = Math.max(0, R.findIndex(r => r[0] === y)), o = sc.getBoundingClientRect().top, c = acts.offsetHeight, a = ex ? 10 : c + 4;
-      const z = Math.min(...['#rail', '.foot'].map(q => { const e = K.$(q), t = e ? e.getBoundingClientRect().top : 0; return t > 0 ? t : innerHeight; })) - (ex ? c : 0) - 4; // trừ thanh điều hướng và thanh của buổi học ở mép dưới
-      const top = o + R[i][0], d = top < a ? top - a : o + R[Math.min(i + 1, n)][1] > z ? Math.min(top - a, o + R[n][1] - z) : 0; if (Math.abs(d) > 4) scrollBy({ top: d, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-    }
+    const eye = y => K.eye(Vw, sc, y, ex ? 10 : acts.offsetHeight + 4, K.san() - (ex ? acts.offsetHeight : 0) - 4);
     // con trỏ đứng sẵn ở nốt đầu từ lúc đếm vào, trang cũng cuộn tới chỗ từ lúc đó
     function follow(t0, end, done, more) { const r = K.now(); let b0 = -9, y0 = Vw.cursor(0); eye(y0); (function f() { if (r !== K.now()) return; const t = (Au.now() - t0) / s(), b = Math.floor(t / M.beat); if (t >= 0) { const y = Vw.cursor(Math.min(t, p.bars * M.bar)); if (y !== y0) eye(y0 = y); } if (b !== b0) { b0 = b; K.beat(((b % 4) + 4) % 4); } if (Au.now() < end || more && more()) requestAnimationFrame(f); else done(); })(); }
     function hear() { reset(); busy = 1; buttons(); const t0 = Au.now() + .15; Au.events(p.ev, t0, bpm, 0, 1e9, .28, tr); if (p.ev2) Au.events(p.ev2, t0, bpm, 0, 1e9, .2, tr); follow(t0, t0 + p.bars * M.bar * s() + .2, reset); }
