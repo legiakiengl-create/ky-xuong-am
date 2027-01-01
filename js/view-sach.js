@@ -17,16 +17,15 @@
   // ---------- Kệ sách ----------
   const NOT = '<svg class="nen" viewBox="0 0 150 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="none" stroke="#241E45" stroke-width="1.500" opacity=".34"><path d="M14 120Q60 102 100 116T160 108M14 128Q60 110 100 124T160 116M14 136Q60 118 100 132T160 124M14 144Q60 126 100 140T160 132M14 152Q60 134 100 148T160 140"/></g><g fill="#241E45" opacity=".62"><ellipse cx="52" cy="139" rx="6" ry="4.400" transform="rotate(-20 52 139)"/><ellipse cx="76" cy="131" rx="6" ry="4.400" transform="rotate(-20 76 131)"/><ellipse cx="118" cy="142" rx="6" ry="4.400" transform="rotate(-20 118 142)"/><path d="M56.500 138V110L81 104V130H79V112L58.500 117V138ZM122.500 141V114H124.500V141Z"/></g></svg>';
   function ke(m) {
-    const u = K.S.ui, w = h('div', { cls: 'wrap' }), last = SACHS.find(b => b.k === u.gtl && dangO(b)), khoa = [];
+    const u = K.S.ui, w = h('div', { cls: 'wrap' }), last = SACHS.find(b => b.k === u.gtl && dangO(b));
     K.stage(m, 'sach', { size: 'mid', title: 'Giáo trình', pose: 'day', say: 'Năm cuốn thầy dùng để soạn bài nằm hết ở đây. Em lật như sách giấy, gặp bài muốn hát thì bấm vào là nghe mẫu hoặc tập luôn.' });
     const the = b => {
-      const c = cho(b), f = dangO(b), tin = h('span', { cls: 'tin' }, h('b', {}, b.P.length + ' trang'), b.khoa ? h('small', { cls: 'cma', hidden: true }, 'Cần mã mở sách') : null, h('small', {}, f ? 'Đang ở ' + trangTen(f).replace(/^\S/, x => x.toLowerCase()) : c.n + ' bài có chấm'), h('small', {}, c.ok ? 'Đã đạt ' + c.ok + '/' + c.n + ' bài' : f ? c.n + ' bài có chấm' : null)), bia = h('span', { cls: 'bia' }, K.svg(NOT), h('b', {}, b.ten), b.tap ? h('i', {}, b.tap) : null, h('small', {}, b.tgb || b.tg));
-      if (b.khoa) khoa.push(tin); return h('button', { type: 'button', cls: 'cuon', 'data-b': b.k, 'aria-label': 'Mở ' + tenDu(b) + ', ' + b.P.length + ' trang, ' + c.n + ' bài có chấm' + (c.ok ? ', đã đạt ' + c.ok : ''), onclick: () => { u.gt = b.k; K.save(); K.go('sach'); } }, bia, h('span', { cls: 'van' }), tin);
+      const c = cho(b), f = dangO(b), tin = h('span', { cls: 'tin' }, h('b', {}, b.P.length + ' trang'), h('small', {}, f ? 'Đang ở ' + trangTen(f).replace(/^\S/, x => x.toLowerCase()) : c.n + ' bài có chấm'), h('small', {}, c.ok ? 'Đã đạt ' + c.ok + '/' + c.n + ' bài' : f ? c.n + ' bài có chấm' : null)), bia = h('span', { cls: 'bia' }, K.svg(NOT), h('b', {}, b.ten), b.tap ? h('i', {}, b.tap) : null, h('small', {}, b.tgb || b.tg));
+      return h('button', { type: 'button', cls: 'cuon', 'data-b': b.k, 'aria-label': 'Mở ' + tenDu(b) + ', ' + b.P.length + ' trang, ' + c.n + ' bài có chấm' + (c.ok ? ', đã đạt ' + c.ok : ''), onclick: () => { u.gt = b.k; K.save(); K.go('sach'); } }, bia, h('span', { cls: 'van' }), tin);
     };
     add(m, add(w, last ? h('div', { cls: 'row' }, ibtn('play', 'Đọc tiếp ' + K.SB[last.k] + ', ' + trangTen(dangO(last)).replace(/^\S/, x => x.toLowerCase()), () => { u.gt = last.k; K.save(); K.go('sach'); }, 'go')) : null,
       h('section', {}, h('div', { cls: 'ke' }, SACHS.map(the), h('span', { cls: 'cuon trong', 'aria-hidden': 'true' }, h('span', { cls: 'bia' }, ic('luyentap', 72)), h('span', { cls: 'van' })))),
       h('section', {}, h('h2', {}, 'Nên mở cuốn nào'), h('dl', { cls: 'gioi' }, SACHS.map(b => h('div', {}, h('dt', {}, tenDu(b)), h('dd', {}, b.gt)))))));
-    if (PG.on) PG.ready().then(k => { if (!k) khoa.forEach(x => { x.querySelector('.cma').hidden = false; }); });
   }
 
   // ---------- Trang đọc ----------
@@ -65,11 +64,10 @@
     }
     async function hien(d) {
       const me = ++lan; dung(); mo = null; chon.value = f; truoc.disabled = !PG.near(f, -1); sau.disabled = !PG.near(f, 1); const dg = muc.cap(f); if (dg) muc.el.scrollTop = dg.offsetTop - muc.el.clientHeight / 2 + 20; luu(b, f); danhSach();
-      if (b.khoa && !(PG.on && await PG.ready())) { if (me === lan) { giay.className = 'giay khoa'; giay.replaceChildren(PG.on ? PG.ask(() => { danhSach(); hien(0); }) : h('p', {}, 'Trình duyệt này không mở được hình đã khóa. Em dùng Safari hoặc Chrome bản mới nhé.')); } return; }
       const cham = setTimeout(() => { if (me === lan) { if (giay.querySelector('img')) giay.classList.add('cho'); else giay.replaceChildren(h('p', { cls: 'sub' }, 'Đang mở trang sách…')); } }, 220);
       try {
         const i = h('img', { alt: tenDu(b) + ', ' + trangTen(f).replace(/^\S/, x => x.toLowerCase()) }); i.src = await PG.image(f); await i.decode().catch(() => new Promise((ok, no) => { if (i.complete && i.naturalWidth) ok(); else { i.onload = ok; i.onerror = no; } })); clearTimeout(cham); if (me !== lan) return;
-        giay.className = 'giay' + (b.khoa && f !== 'b001' ? ' le' : '') + (z === 2 ? ' to' : '') + (d > 0 ? ' toi' : d < 0 ? ' lui' : ''); giay.replaceChildren(i); vung(); const n = PG.near(f, 1); if (n) PG.image(n).then(s => { new Image().src = s; }).catch(() => { });
+        giay.className = 'giay' + (b.le && f !== 'b001' ? ' le' : '') + (z === 2 ? ' to' : '') + (d > 0 ? ' toi' : d < 0 ? ' lui' : ''); giay.replaceChildren(i); vung(); const n = PG.near(f, 1); if (n) PG.image(n).catch(() => { });
       } catch (e) { clearTimeout(cham); if (me === lan) { giay.className = 'giay'; giay.replaceChildren(h('div', { cls: 'hong' }, h('p', {}, 'Không tải được trang này. Em kiểm tra mạng rồi thử lại.'), btn('Thử lại', () => hien(0)))); } }
     }
     function moMuc() { const d = h('dialog', { cls: 'pg dmuc', 'data-k': 'sach', 'aria-label': 'Mục lục' }), M = mucLuc(b, x => { d.close(); toi(x); }); add(d, h('div', { cls: 'bar3' }, h('b', {}, 'Mục lục'), h('span', { cls: 'grow' }), btn('Đóng', () => d.close(), 'go')), h('div', { cls: 'pan' }, M.el)); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); const c = M.cap(f); if (c) c.scrollIntoView({ block: 'center' }); }

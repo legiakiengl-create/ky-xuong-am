@@ -1,20 +1,9 @@
-// Trang sách: hình trang in tương ứng với từng bài. Hình trong thư mục sach/ được khóa (AES-GCM) bằng mã mở sách, vì trang web công khai còn sách thì có bản quyền.
-// Mã nhập một lần: khóa đã suy ra nằm trên máy, mã đi theo tài khoản nếu có đăng nhập.
-// Ba tập Solfège des Solfèges (tên tệp bắt đầu bằng d) đã hết bản quyền nên hình để mở, không cần mã. Đọc cả cuốn thì vào mục Giáo trình (view-sach.js).
+// Trang sách: hình trang in tương ứng với từng bài, lấy từ thư mục sach/. Đọc cả cuốn thì vào mục Giáo trình (view-sach.js).
 (function () {
-  const W = window, K = W.K, D = W.SACH, { trangSo: page, trangTen: ten, sachCua } = W, { h, add, btn, ibtn, ic } = K, LS = 'ky-xuong-am:sach', enc = s => new TextEncoder().encode(s), cs = W.crypto && W.crypto.subtle, on = !!(D && cs);
-  const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), to64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
-  let key = null, asking = null; const imgs = new Map(), open = new Set();
-  const fetchBin = async f => { const r = await fetch('sach/' + f + '.bin'); if (!r.ok) throw Error('mang'); return r.arrayBuffer(); }, dec = (k, f, b) => cs.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: enc(f) }, k, b.slice(12));
-  const use = raw => cs.importKey('raw', raw, 'AES-GCM', true, ['decrypt']);
-  async function derive(ma) { const p = await cs.importKey('raw', enc(norm(ma)), 'PBKDF2', false, ['deriveKey']); return cs.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: Uint8Array.from(D.salt.match(/../g), x => parseInt(x, 16)), iterations: D.vong }, p, { name: 'AES-GCM', length: 256 }, true, ['decrypt']); }
-  const fits = async k => { const b = await fetchBin('kiem'); try { await dec(k, 'kiem', b); return true; } catch (e) { return false; } };
-  // khóa có sẵn trên máy, hoặc suy từ mã đi theo tài khoản
-  const ready = () => key ? Promise.resolve(key) : asking = asking || (async () => { try { const s = localStorage.getItem(LS); if (s) return key = await use(un64(s)); if (K.S.set.sach) { const k = await derive(K.S.set.sach); if (await fits(k)) { keep(k); return key = k; } } } catch (e) { } return null; })().finally(() => { asking = null; });
-  async function keep(k) { try { localStorage.setItem(LS, to64(await cs.exportKey('raw', k))); } catch (e) { } }
-  async function unlock(ma) { const k = await derive(ma); if (!await fits(k)) return false; key = k; await keep(k); K.S.set.sach = norm(ma); K.save(); return true; }
-  function lock() { key = null; imgs.forEach(p => p.then(u => URL.revokeObjectURL(u)).catch(() => { })); imgs.clear(); try { localStorage.removeItem(LS); } catch (e) { } K.S.set.sach = ''; K.save(); }
-  const free = f => f[0] === 'd', image = f => { if (free(f)) return Promise.resolve('sach/' + f + '.webp'); if (!imgs.has(f)) { const p = fetchBin(f).then(b => dec(key, f, b)).then(b => URL.createObjectURL(new Blob([b], { type: 'image/webp' }))); p.catch(() => imgs.delete(f)); imgs.set(f, p); } return imgs.get(f); };
+  const W = window, K = W.K, D = W.SACH, { trangSo: page, trangTen: ten, sachCua } = W, { h, btn, add, ic } = K, open = new Set();
+  try { localStorage.removeItem('ky-xuong-am:sach'); } catch (e) { } // bản cũ có lưu khóa mở sách trên máy, nay không cần nữa
+  // tải xong hình rồi mới trả về đường dẫn, để nơi gọi biết lúc nào hình hỏng mà báo
+  const image = f => new Promise((ok, no) => { const u = 'sach/' + f + '.webp', i = new Image(); i.onload = () => ok(u); i.onerror = () => no(Error('mang')); i.src = u; });
   const parse = s => s.split(';').map(x => { const [f, a, b] = x.split(','); return { f, a: a / 1000, b: b / 1000 }; }), NAME = f => K.SB[sachCua(f).k], where = L => { const p = [...new Set(L.map(x => page(x.f)))]; return NAME(L[0].f) + ', ' + (p.length === 1 ? ten(L[0].f).replace(/^\S/, c => c.toLowerCase()) : 'trang ' + p.join(', ')); };
 
   // ---------- Xem cả trang, phóng to, lật trang ----------
@@ -28,26 +17,17 @@
     add(d, h('div', { cls: 'bar3' }, pv, ti, nx, h('span', { cls: 'grow' }), zb, btn('Đóng', () => d.close(), 'go')), wrap); d.addEventListener('close', () => d.remove()); d.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'ArrowLeft' && !pv.disabled && z === 1) go(-1); if (e.key === 'ArrowRight' && !nx.disabled && z === 1) go(1); }); K.halt(); face(); document.body.append(d); d.showModal(); show();
   }
 
-  // ---------- Ô nhập mã ----------
-  function ask(done) {
-    const i = h('input', { type: 'text', id: 'ma-sach', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '24', placeholder: 'KIN-XXXX-XXXX-XXXX' }), er = h('p', { cls: 'sub', role: 'status' }), b = h('button', { type: 'submit', cls: 'btn go' }, 'Mở sách');
-    return h('form', { cls: 'ma', onsubmit: async e => { e.preventDefault(); if (norm(i.value).length < 6) { er.textContent = 'Em nhập đủ mã nhé.'; return; } b.disabled = true; er.textContent = 'Đang mở…'; try { if (await unlock(i.value)) return done(); er.textContent = 'Mã chưa đúng. Em kiểm tra lại từng ký tự.'; } catch (x) { er.textContent = 'Không tải được. Em kiểm tra mạng rồi thử lại.'; } b.disabled = false; } }, h('p', {}, 'Hình trang sách có bản quyền nên được khóa. Nhập mã mở sách một lần là xem được mọi trang.'), h('div', { cls: 'row' }, h('label', {}, h('span', { cls: 'an' }, 'Mã mở sách'), i), b), er);
-  }
-
   // ---------- Hình cắt đúng phần bài, đặt ngay dưới bản nhạc ----------
   // k: B, A, D1, D2, D3 bài xướng âm; R tiết tấu; D ghi âm; L bài giảng; G đọc gam. o.shut: đóng sẵn; o.goc: ghi chú khi hình là bản gốc ở giọng khác
   K.book = (k, n, o = {}) => {
-    const s = D && D[k] && D[k][n]; if (!s || !on && !/^D\d/.test(k)) return null; const L = parse(s), op = free(L[0].f), whole = L.every(x => x.b - x.a > .98), body = h('div', { cls: 'bk' }), id = k + n, u = K.S.ui;
-    const draw = async () => {
-      if (!op && !await ready()) { body.replaceChildren(ask(() => { u.sach = true; K.save(); document.querySelectorAll('details.book').forEach(x => x.dispatchEvent(new Event('mo'))); })); return; }
+    const s = D && D[k] && D[k][n]; if (!s) return null; const L = parse(s), whole = L.every(x => x.b - x.a > .98), body = h('div', { cls: 'bk' }), id = k + n, u = K.S.ui;
+    const draw = () => {
       body.replaceChildren(whole ? h('div', { cls: 'thumbs' }, L.map(x => { const b = h('button', { type: 'button', 'aria-label': 'Mở ' + where([x]), onclick: () => full([x]) }, h('span', { cls: 'th' }), h('small', {}, 'Trang ' + page(x.f))); image(x.f).then(v => { const i = h('img', { alt: '' }); i.src = v; b.firstChild.replaceChildren(i); }).catch(() => { }); return b; }))
         : h('div', {}, L.map(x => { const c = h('button', { type: 'button', cls: 'crop', 'aria-label': 'Xem cả trang ' + page(x.f), onclick: () => full(L.filter(y => y.f === x.f)) }, h('span', { cls: 'sub' }, 'Đang mở trang sách…')); image(x.f).then(v => { const i = h('img', { alt: 'Hình bài in trong ' + where([x]) }); i.onload = () => { c.style.aspectRatio = i.naturalWidth + '/' + Math.round(i.naturalHeight * (x.b - x.a)); i.style.transform = 'translateY(' + -100 * x.a + '%)'; /* phần trăm tính theo chính tấm hình nên cắt đúng ở mọi cỡ màn hình */ c.style.minHeight = '0'; c.replaceChildren(i); }; i.src = v; }).catch(() => c.replaceChildren(h('span', { cls: 'sub' }, 'Không tải được hình. Em kiểm tra mạng rồi mở lại.'))); return c; }), h('div', { cls: 'row' }, btn('Xem cả trang', () => full(L), 'sm'), btn('Mở trong Giáo trình', () => K.moSach(L[0].f), 'sm'))));
     };
     const want = !o.shut && (open.has(id) || u.sach === true), d = h('details', { cls: 'book', ontoggle: () => { if (!d.isConnected) return; if (d.open) { open.add(id); if (!o.shut) u.sach = true; if (!body.firstChild) draw(); } else { open.delete(id); if (!o.shut) u.sach = false; } K.save(); } }, h('summary', {}, (whole ? 'Trang sách của chặng này' : o.goc ? 'Hình bản gốc, ' + o.goc : 'Hình trong sách') + ' (' + where(L) + ')'), body);
-    d.addEventListener('mo', () => { if (d.open) draw(); }); if (want) { d.open = true; draw(); } return d;
+    if (want) { d.open = true; draw(); } return d;
   };
   // phần dùng chung với mục Giáo trình
-  K.pg = { on, parse, image, near, free, ready, ask };
-  // trang Của em: đang mở hay khóa
-  K.bookSet = () => { if (!on) return null; const w = h('section'), up = async () => { const k = await ready(); w.replaceChildren(h('h2', {}, 'Hình trang sách'), k ? h('p', {}, 'Đã mở. Đọc cả cuốn trong mục Giáo trình, hoặc bấm "Hình trong sách" ngay dưới bản nhạc.') : ask(up), ...(k ? [btn('Khóa lại trên máy này', () => { lock(); up(); }, 'sm')] : [])); }; up(); return w; };
+  K.pg = { parse, image, near };
 })();

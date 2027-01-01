@@ -52,13 +52,13 @@ Mỗi người là một tài liệu `hocvien/{uid}`, gồm tên đặt trong ap
 
 Mục **Giáo trình** có đủ năm cuốn, 361 trang. Tên sách, danh sách trang và mục lục nằm trong `js/giaotrinh.js`; bài nào ở trang nào nằm trong `js/pages.js`. Hình để trong thư mục `sach/`:
 
-| Tệp | Sách | Xem |
-| --- | --- | --- |
-| `b001` – `b131` | *Đọc âm nhạc, Quyển 1*, 128 trang | Khóa bằng mã mở sách |
-| `a01` – `a44` | *Giáo trình Xướng âm*, 44 trang | Khóa bằng mã mở sách |
-| `d003` – `d195` | *Solfège des Solfèges*, ba tập, 189 trang | Để mở, tải được cả tệp PDF từng tập |
+| Tệp | Sách |
+| --- | --- |
+| `b001` – `b131` | *Đọc âm nhạc, Quyển 1*, 128 trang |
+| `a01` – `a44` | *Giáo trình Xướng âm*, 44 trang |
+| `d003` – `d195` | *Solfège des Solfèges*, ba tập, 189 trang, kèm tệp PDF từng tập |
 
-Hai cuốn tiếng Việt còn bản quyền mà repo thì công khai, nên hình được khóa (AES-GCM). Người học nhập mã một lần trong app là xem được mọi trang. Mã không nằm trong repo này. *Solfège des Solfèges* in năm 1891, đã hết bản quyền, nên để mở.
+Cả năm cuốn mở ra là xem được ngay. *Solfège des Solfèges* in năm 1891, đã hết bản quyền. Hai cuốn tiếng Việt còn bản quyền, chủ dự án đã xin phép sử dụng; ai muốn dùng lại hình thì xin phép tác giả.
 
 ## Bài đổi hóa biểu
 

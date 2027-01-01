@@ -5,12 +5,12 @@
 
   // ---------- Lưu trữ: luôn nằm trên máy người học; có đăng nhập thì cloud.js đồng bộ thêm ----------
   const DEF = {
-    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, dau: 0, oct: 0, kit: 'jazz', bed: true, syl: true, volGo: 100, volNen: 100, mic: '', sach: '' },
+    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, dau: 0, oct: 0, kit: 'jazz', bed: true, syl: true, volGo: 100, volNen: 100, mic: '' },
     ui: { tab: 'home', lv: 1, open: null, ses: null, at: 0, sk: 'tt', lym: 'bai', ttm: 'bo', ttk: 1, xam: 'sach', gk: 'gam', gi: 0, tam: 'cau', ck: 'cn', ci: 1, nghe: 'hat', cham: false, de: 1, gaf: 'bo', gak: 1, bpms: {}, bars: 8, clef: 'sol', seed: 2, met: true, form: 'don', dir: 'rand', ban: 'chang', dau: 0, dk: 0, loc: 'chang', gt: '', gtp: {}, gtl: '' },
     me: { name: '', date: '', from: 1, per: 5, acc: 7, set: false }, ex: {}, rhy: {}, hist: [], iv: {}, ear: {}, done: {}, song: {}, de: {}, fin: {}, mine: [], draft: null
   };
   let S = structuredClone(DEF); const KEY = 'ky-xuong-am';
-  function merge(o) { for (const k in DEF) if (o[k] !== undefined && o[k] !== null) S[k] = Array.isArray(DEF[k]) ? (Array.isArray(o[k]) ? o[k] : []) : typeof DEF[k] === 'object' && DEF[k] ? { ...DEF[k], ...o[k] } : o[k]; }
+  function merge(o) { for (const k in DEF) if (o[k] !== undefined && o[k] !== null) S[k] = Array.isArray(DEF[k]) ? (Array.isArray(o[k]) ? o[k] : []) : typeof DEF[k] === 'object' && DEF[k] ? { ...DEF[k], ...o[k] } : o[k]; delete S.set.sach; /* mã mở sách của bản cũ, nay không dùng */ }
   const write = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }, save = K.save = () => { write(); if (K.onsave) K.onsave(); };
   // nhận bản đã gộp từ nhiều máy; đổi sang tiến độ của tài khoản khác (giữ cài đặt riêng của máy)
   K.adopt = P => { P = structuredClone(P); for (const k of ['ex', 'rhy', 'iv', 'ear', 'hist', 'done', 'song', 'de', 'fin', 'mine']) if (P[k]) S[k] = P[k]; Object.assign(S.me, P.me); Object.assign(S.set, P.set); write(); };
