@@ -1,16 +1,16 @@
-// Thanh mức tiếng hiện lúc hát, và phần Thử micro trong trang Của em.
+// Thanh mức tiếng hiện lúc hát, và phần Thử micro trong trang Của em. Thanh có chiều cao cố định, chữ luôn nằm trên một dòng: tên nốt đổi liên tục mà không đẩy bản nhạc bên dưới.
 (function () {
   const { h, add, btn, sel } = K, { Au, Score, Voice } = window;
   // mức tiếng (dB so với mức tối đa) đổi ra phần của thanh: -78 dB là im phăng phắc, -20 dB là hát to sát máy
   const part = db => Math.max(0, Math.min(1, (db + 78) / 58)), DOT = { low: 1, no: 1, hot: 1 };
   K.meter = (o = {}) => {
-    const bar = h('i'), nm = h('b'), tip = h('span', { role: 'status' }), el = h('div', { cls: 'mic', hidden: true }, h('div', { cls: 'mb', 'aria-hidden': 'true' }, bar), o.names ? nm : null, tip);
+    const bar = h('i'), nm = h('b'), tip = h('span', { role: 'status' }), el = h('div', { cls: 'mic' + (o.names ? ' ten' : ''), hidden: true }, h('div', { cls: 'mb', 'aria-hidden': 'true' }, bar), o.names ? nm : null, tip);
     let v = -90, avg = null, hot = 0, t0 = 0, tv = 0, drawn = 0, was = '', kind = '';
-    const put = (k, s) => { if (s !== was) { tip.textContent = was = s; } if (k !== kind) { kind = k; el.className = 'mic' + (DOT[k] ? ' low' : ''); } };
+    const put = (k, s) => { if (s !== was) { tip.textContent = was = s; } if (k !== kind) { kind = k; el.classList.toggle('low', !!DOT[k]); } };
     const me = {
       el, on() { v = -90; avg = null; hot = t0 = tv = 0; was = kind = ''; nm.textContent = ''; el.hidden = false; put('', 'Đang nghe…'); }, off() { el.hidden = true; },
-      level(db, pk, t) { v = Math.max(db, v - 1.3); hot = pk > .985 ? hot + 1 : hot * .97; const n = performance.now(); if (n - drawn > 45) { drawn = n; bar.style.transform = 'scaleX(' + part(v).toFixed(3) + ')'; } if (!t0) t0 = t; if (hot > 6) put('hot', 'Tiếng to quá bị rè, em lùi ra một chút'); else if (t - (tv || t0) > (o.wait || 3)) put('no', v < -74 ? 'Micro chưa có tiếng' : 'Chưa nghe ra giọng hát'); },
-      frame(q) { if (q.m === null) return; tv = q.t; avg = avg === null ? q.db : avg + (q.db - avg) * .02; if (o.names) { const s = K.nm(K.spell(Math.round(q.m), o.sig || 0)); if (nm.textContent !== s) nm.textContent = s; } if (hot <= 6) avg < -66 ? put('low', 'Nghe được nhưng hơi nhỏ, em lại gần máy') : put('ok', 'Nghe rõ'); }
+      level(db, pk, t) { v = Math.max(db, v - 1.3); hot = pk > .985 ? hot + 1 : hot * .97; const n = performance.now(); if (n - drawn > 45) { drawn = n; bar.style.transform = 'scaleX(' + part(v).toFixed(3) + ')'; } if (!t0) t0 = t; if (hot > 6) put('hot', 'To quá bị rè, em lùi ra chút'); else if (t - (tv || t0) > (o.wait || 3)) put('no', v < -74 ? 'Micro chưa có tiếng' : 'Chưa nghe ra giọng hát'); },
+      frame(q) { if (q.m === null) return; tv = q.t; avg = avg === null ? q.db : avg + (q.db - avg) * .02; if (o.names) { const s = K.nm(K.spell(Math.round(q.m), o.sig || 0)); if (nm.textContent !== s) nm.textContent = s; } if (hot <= 6) avg < -66 ? put('low', 'Hơi nhỏ, em lại gần máy') : put('ok', 'Nghe rõ'); }
     }; return me;
   };
   // micro tai nghe Bluetooth chỉ thu dải tiếng gọi điện, đục và trễ hơn hẳn

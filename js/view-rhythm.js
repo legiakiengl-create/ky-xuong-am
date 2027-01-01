@@ -80,7 +80,7 @@
       if (p.src) add(out, h('p', { cls: 'sub' }, 'Tiết tấu này trích từ ' + p.src + '.')); acting(); out.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     function acting() {
-      acts.textContent = ''; if (busy) return add(acts, ibtn('stop', 'Dừng', () => { end(); tell(''); }, 'stop')); const again = graded ? 'Gõ lại lần nữa' : o.hide ? 'Gõ lại' : 'Bắt đầu gõ';
+      acts.style.minHeight = busy ? acts.style.minHeight || acts.offsetHeight + 'px' : ''; /* hàng nút thu gọn mà trang không ngắn đi, mặt trống đứng yên dưới tay */ acts.textContent = ''; if (busy) return add(acts, ibtn('stop', 'Dừng', () => { end(); tell(''); }, 'stop')); const again = graded ? 'Gõ lại lần nữa' : o.hide ? 'Gõ lại' : 'Bắt đầu gõ';
       add(acts, ibtn('play', heard && o.hide ? 'Nghe lại' : 'Nghe mẫu', () => start(false), o.hide && !heard ? 'go' : ''), ibtn('tt', again, () => heard ? start(true) : K.toast('Em nghe mẫu trước đã.'), heard && !(graded && o.next) ? 'go' : ''), o.next ? btn(o.nextLabel || 'Bài tiếp theo', o.next, graded ? 'go' : '') : null);
     }
     const speeds = () => spd.replaceChildren(...(o.hide ? [] : [seg([[.65, 'Chậm'], [.8, 'Vừa'], [1, 'Đúng tốc độ']], sp, v => { sp = +v; bpm = Math.round(p.bpm * sp / 2) * 2; if (sp === 1) bpm = p.bpm; if (busy) end(); speeds(); tempo(); }, 'Tốc độ')])), lb = h('b', { cls: 'num' }), rg = h('input', { type: 'range', id: 'tt-bpm', min: 40, max: 132, step: 1, value: String(bpm), oninput: e => { bpm = +e.target.value; sp = 0; if (busy) end(); speeds(); tempo(); } }), tempo = () => { lb.textContent = K.tempo(p.meter, bpm); rg.value = String(bpm); };

@@ -7,8 +7,8 @@
   function toBars(ev, M, bars) { const B = []; let cur = [], s = 0; ev.forEach((e, i) => { if (s >= M) { B.push(cur); cur = []; s = 0; } cur.push({ ...e, i, over: s + e.d > M }); s += e.d; }); if (cur.length) B.push(cur); while (B.length < bars) B.push([]); return B; }
   // o: {st:{i:trạng thái}, st2, marks:{i:chữ}, marks2, syl:{i:âm tiết}, sel, voice, onNote(voice,i), rhythm, names: tên từng dòng nhạc, nums: đánh số ô nhịp kể từ số này, free: không ghi số chỉ nhịp}; e.c = mảng nốt của hợp âm; rhythm + ev2 = hai tay, mỗi tay một dòng
   function draw(box, p, o = {}) {
-    box.textContent = ''; box.classList.add('score');
-    const W = Math.max(o.plain ? 120 : o.rhythm ? 220 : 280, box.clientWidth), M = T.METERS[p.meter].bar, voices = p.ev2 ? [p.ev, p.ev2] : [p.ev], VB = voices.map(v => toBars(v, M, p.bars)), n = Math.max(...VB.map(b => b.length));
+    box.classList.add('score'); const W = Math.max(o.plain ? 120 : o.rhythm ? 220 : 280, box.clientWidth); box.textContent = ''; // đo bề ngang trước khi xóa, không thì trang ngắn đi một thoáng và bị kéo tụt
+    const M = T.METERS[p.meter].bar, voices = p.ev2 ? [p.ev, p.ev2] : [p.ev], VB = voices.map(v => toBars(v, M, p.bars)), n = Math.max(...VB.map(b => b.length));
     const need = []; for (let b = 0; b < n; b++) need.push(Math.max(...VB.map(v => { const x = v[b] || []; return Math.max(64, 26 + x.reduce((s, e) => s + (e.d <= 4 ? 25 : e.d <= 9 ? 31 : 37) + (!e.r && e.n.a !== T.sigAcc(p.sig, e.n.l) ? 9 : 0), 0)); })));
     const duo = o.rhythm && voices.length > 1, head = o.plain ? 2 : o.rhythm ? 40 : 52 + Math.abs(p.sig) * 11, headT = o.plain || o.free ? 0 : 24, sys = []; let c = [], sw = head + headT;
     // màn hình hẹp mà ô nhịp dày nốt (12/8, bốn nhóm móc kép) thì thu nhỏ khuông nhạc thêm một chút cho nốt khỏi chồng nhau
@@ -75,7 +75,7 @@
     const D = [], base = p.clef === 'fa' ? 16 : 28; for (let d = base - 8; d < base + 20; d++) D.push([T.midi(T.fromDia(d, p.sig)), d]);
     const yM = (m, si, vi) => { let i = 0; while (i < D.length - 2 && D[i + 1][0] <= m) i++; const d = D[i][1] + Math.max(-1, Math.min(2, (m - D[i][0]) / (D[i + 1][0] - D[i][0]))), low = p.clef === 'fa' ? 18 : 30, s = rows[si].staves[vi || 0]; return s.getYForLine(4 - (d - low) / 2) * k; };
     return {
-      pos, bars: geo,
+      pos, bars: geo, rows: rows.map(r => [r.y0, r.y0 + r.h]), // mép trên, mép dưới từng dòng nhạc
       // tô nền các ô nhịp: {số ô: 'good' | 'bad' | 'hot'}
       tint(m) { un.textContent = ''; geo.forEach(g => { if (!m[g.b]) return; const r = document.createElementNS(ov.namespaceURI, 'rect'); r.setAttribute('class', 'tint ' + m[g.b]); ['x', 'y'].forEach(a => r.setAttribute(a, g[a] + (a === 'x' ? 2 : 0))); r.setAttribute('width', Math.max(4, g.w - 4)); r.setAttribute('height', g.h); r.setAttribute('rx', 8); un.append(r); }); },
       cursor(t) { let c = ov.querySelector('.cur'); if (t === null) { if (c) c.remove(); return; } if (!c) { c = document.createElementNS(ov.namespaceURI, 'rect'); c.setAttribute('class', 'cur'); c.setAttribute('width', 3); c.setAttribute('rx', 1.5); ov.appendChild(c); } const a = at(t), r = rows[a.sys]; c.setAttribute('x', a.x - 1.5); c.setAttribute('y', r.staves[0].getYForLine(-1) * k); c.setAttribute('height', (r.staves[r.staves.length - 1].getYForLine(5) - r.staves[0].getYForLine(-1)) * k); return r.y0; },

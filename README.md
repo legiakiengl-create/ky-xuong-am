@@ -46,6 +46,7 @@ Mỗi người là một tài liệu `hocvien/{uid}`, gồm tên đặt trong ap
 - App lấy tiếng thô từ micro (tắt khử vọng và lọc ồn vì chúng bóp méo tiếng hát), tự lọc ù rồi dò cao độ 100 lần mỗi giây. Mọi ngưỡng so với chính giọng đang hát, nên hát nhỏ vẫn nhận được.
 - Lúc chấm, app dò xem mỗi nốt thật ra được hát từ lúc nào tới lúc nào. Micro trễ hay hát chậm dần không làm sai điểm cao độ; phần nhịp chấm riêng.
 - Bản nghe lại được đưa lên cùng một mức to, dù lúc thu to hay nhỏ. Tiếng hát chỉ nằm trên máy người học.
+- Lúc hát, nút Dừng, mức tiếng và tên nốt nằm trên một thanh cao cố định ở mép màn hình, nên chữ đổi liên tục mà bản nhạc đứng yên. Trang chỉ cuộn khi sắp hết dòng đang thấy.
 - Nghe không rõ thì vào **Của em**, phần **Micro**, bấm **Thử micro**.
 
 ## Mục Giáo trình và hình trang sách

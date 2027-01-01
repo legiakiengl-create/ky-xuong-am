@@ -40,6 +40,11 @@
   const svg = K.svg = s => { const t = document.createElement('template'); t.innerHTML = s; return t.content.firstElementChild; }, ic = K.ic = (n, z = 22) => svg(icon(n, z));
   const btn = K.btn = (t, f, c = '', a = {}) => h('button', { type: 'button', cls: 'btn ' + c, onclick: f, ...a }, t);
   K.ibtn = (i, t, f, c = '', a = {}) => btn([ic(i, 20), t], f, c, a);
+  // Hàng nút lúc đang nghe hay hát chỉ còn nút Dừng (và thanh micro): giữ đúng khoảng trống cũ để bản nhạc bên dưới đứng yên, và dính ở mép màn hình cho dễ bấm
+  K.hang = (el, on, ...kids) => {
+    const H = +el.dataset.h || el.offsetHeight; el.textContent = ''; el.classList.toggle('dinh', !!on); el.style.removeProperty('--bu'); delete el.dataset.h; add(el, ...kids); if (!on) return;
+    el.dataset.h = H; el.style.setProperty('--bu', Math.max(0, H + 16 - el.offsetHeight) + 'px');
+  };
   K.sel = (id, label, opts, val, f, cls) => { const s = h('select', { id, onchange: () => f(s.value) }, opts.map(([v, t]) => h('option', { value: String(v), selected: String(v) === String(val) }, t))); return h('label', { cls: cls || '' }, label, s); };
   K.chk = (id, label, val, f) => { const i = h('input', { type: 'checkbox', id, checked: !!val, onchange: () => f(i.checked) }); return h('label', { cls: 'chk' }, i, label); };
   K.seg = (opts, cur, f, label) => h('div', { cls: 'seg', role: 'group', 'aria-label': label || null }, opts.filter(Boolean).map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(String(k) === String(cur)), onclick: () => f(k) }, t)));
