@@ -1,7 +1,7 @@
 // Gộp tiến độ từ nhiều máy mà không làm mất kết quả nào. Hàm thuần, không đụng tới giao diện.
 // g: bản gốc chung ở lần đồng bộ trước (có thể không có), a: bản trên máy này, b: bản trên mây.
 (function (G) {
-  const MAY = ['lat', 'tap', 'volGo', 'volNen', 'mic']; // cài đặt riêng của từng máy, không đồng bộ
+  const MAY = ['lat', 'tap', 'volGo', 'volNen', 'volDan', 'mic']; // cài đặt riêng của từng máy, không đồng bộ
   const sort = x => Array.isArray(x) ? x.map(sort) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().filter(k => x[k] !== undefined).map(k => [k, sort(x[k])])) : x, str = x => JSON.stringify(sort(x)), same = (x, y) => str(x) === str(y);
   // phần của trạng thái app cần đồng bộ
   const pick = S => { const o = { v: S.v, me: S.me, set: { ...S.set } }; MAY.forEach(k => delete o.set[k]); ['ex', 'rhy', 'iv', 'ear', 'done', 'song', 'de', 'fin', 'hist'].forEach(k => { o[k] = S[k]; }); o.mine = ids(S.mine); return JSON.parse(JSON.stringify(o)); };

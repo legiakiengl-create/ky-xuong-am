@@ -76,6 +76,10 @@ Các bài trong `js/songs3.js` do máy đọc từ bản quét rồi soát lại
 - Dưới khuông có số phách: số đậm và dấu chấm là chỗ gõ, số nhạt là phách chỉ có máy đếm. Gõ trúng thì nốt sáng lên ngay, gõ thừa thì hiện vòng rỗng màu đỏ.
 - Mục **Máy đếm nhịp, âm lượng, tốc độ** ở cuối bài chỉnh độ to của máy đếm và tiếng trống, tốc độ, và cho tắt máy đếm trong bài để tự giữ phách.
 
+## Máy đếm nhịp và âm lượng
+
+Tiết tấu, Xướng âm, Thẩm âm, Ghi âm đều có mục **Máy đếm nhịp, âm lượng**: chỉnh riêng tiếng máy đếm với tiếng đàn hoặc tiếng trống, chọn máy đếm chạy suốt bài hay chỉ đếm vào. Mức âm lượng dùng chung cho cả app, chỉnh ở đâu cũng được, kể cả trong Của em. Âm lượng lưu riêng trên từng máy, không đồng bộ.
+
 ## Chỉnh tốc độ nghe
 
 Thẩm âm và Ghi âm có ba mức Chậm, Vừa, Đúng tốc độ và một thanh kéo ngay dưới nút nghe, từ nửa tốc độ tới nhanh hơn một phần tư. Mức đang chọn được nhớ riêng cho từng phần và giữ nguyên khi sang bài khác. Nghe chậm vẫn được tính điểm. Thi thử luôn phát đúng tốc độ của đề.

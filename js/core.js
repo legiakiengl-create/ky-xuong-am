@@ -5,8 +5,8 @@
 
   // ---------- Lưu trữ: luôn nằm trên máy người học; có đăng nhập thì cloud.js đồng bộ thêm ----------
   const DEF = {
-    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, dau: 0, oct: 0, kit: 'jazz', bed: true, so: true, volGo: 100, volNen: 100, mic: '' },
-    ui: { tab: 'home', lv: 1, open: null, ses: null, at: 0, sk: 'tt', lym: 'bai', ttm: 'bo', ttk: 1, xam: 'sach', gk: 'gam', gi: 0, tam: 'cau', ck: 'cn', ci: 1, nghe: 'hat', tocTa: 1, tocGa: 1, de: 1, gaf: 'bo', gak: 1, bpms: {}, bars: 8, clef: 'sol', seed: 2, met: true, form: 'don', dir: 'rand', ban: 'chang', dau: 0, dk: 0, loc: 'chang', gt: '', gtp: {}, gtl: '' },
+    v: 0, set: { tol: 'luyen', ref: 'abs', en: false, lat: 90, tap: 0, prof: 0, dau: 0, oct: 0, kit: 'jazz', bed: true, so: true, volGo: 100, volNen: 100, volDan: 100, mic: '' },
+    ui: { tab: 'home', lv: 1, open: null, ses: null, at: 0, sk: 'tt', lym: 'bai', ttm: 'bo', ttk: 1, xam: 'sach', gk: 'gam', gi: 0, tam: 'cau', ck: 'cn', ci: 1, nghe: 'hat', tocTa: 1, tocGa: 1, metTa: false, metGa: false, metN: false, de: 1, gaf: 'bo', gak: 1, bpms: {}, bars: 8, clef: 'sol', seed: 2, met: true, form: 'don', dir: 'rand', ban: 'chang', dau: 0, dk: 0, loc: 'chang', gt: '', gtp: {}, gtl: '' },
     me: { name: '', date: '', from: 1, per: 5, acc: 7, set: false }, ex: {}, rhy: {}, hist: [], iv: {}, ear: {}, done: {}, song: {}, de: {}, fin: {}, mine: [], draft: null
   };
   let S = structuredClone(DEF); const KEY = 'ky-xuong-am';
@@ -14,7 +14,7 @@
   const write = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }, save = K.save = () => { write(); if (K.onsave) K.onsave(); };
   // nhận bản đã gộp từ nhiều máy; đổi sang tiến độ của tài khoản khác (giữ cài đặt riêng của máy)
   K.adopt = P => { P = structuredClone(P); for (const k of ['ex', 'rhy', 'iv', 'ear', 'hist', 'done', 'song', 'de', 'fin', 'mine']) if (P[k]) S[k] = P[k]; Object.assign(S.me, P.me); Object.assign(S.set, P.set); write(); };
-  K.swap = o => { const { lat, tap, volGo, volNen, mic } = S.set, v = S.v; S = structuredClone(DEF); if (o) merge(o); else S.v = v; Object.assign(S.set, { lat, tap, volGo, volNen, mic }); upgrade(); write(); };
+  K.swap = o => { const { lat, tap, volGo, volNen, volDan, mic } = S.set, v = S.v; S = structuredClone(DEF); if (o) merge(o); else S.v = v; Object.assign(S.set, { lat, tap, volGo, volNen, volDan, mic }); upgrade(); write(); };
   const day = K.day = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const dayNo = s => Math.round(new Date(s + 'T12:00:00').getTime() / 864e5);
   // tiến độ của bản cũ (bài hát, đề, bước học) chuyển sang sổ điểm chung, không bỏ mất dữ liệu gốc
@@ -29,7 +29,7 @@
     for (const k in S.done) { const [lv, st] = k.split(':'), v = S.done[k]; if (st === 'lt') put('ly:' + lv + ':doc', 100); else if (st === 'tt') put('tt:' + lv + '.1', v); else if (st === 'gam') put('gam:' + lv + ':gam:0', v); else if (st === 'ga') put('ga:' + lv + '.1', v); }
     if (!K.V[S.ui.tab]) { S.ui.tab = 'home'; S.ui.open = null; }
   }
-  K.load = o => { if (o) merge(o); upgrade(); }; K.boot = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) merge(o); } catch (e) { } upgrade(); };
+  K.load = o => { if (o) merge(o); upgrade(); K.vol(); }; K.boot = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) merge(o); } catch (e) { } upgrade(); };
   K.book = () => null; // hình trang sách, có khi nạp book.js
   Object.defineProperty(K, 'S', { get: () => S }); K.dump = () => JSON.stringify(S);
   K.log = (k, lv, s) => { S.hist.push({ d: day(), k, lv, s: Math.round(s) }); if (S.hist.length > 4000) S.hist.shift(); save(); };
@@ -65,14 +65,23 @@
   // nhịp /8 đếm theo móc đơn nên ghi tốc độ theo móc đơn
   K.tempo = (m, b) => /8$/.test(m) ? 'móc đơn = ' + b * 2 : m === '2/2' ? 'trắng = ' + Math.round(b / 2) : 'đen = ' + b;
   // ---------- Chỉnh tốc độ nghe: ba mức bấm nhanh và thanh kéo. Nhớ theo tỉ lệ so với tốc độ của bài, nên sang bài khác vẫn giữ mức đang chọn ----------
-  // k: tocTa (thẩm âm), tocGa (ghi âm); f: gọi sau khi đổi; gon: chỉ ba mức, cho câu không có phách
+  // k: tocTa (thẩm âm), tocGa (ghi âm), hoặc chỗ nhớ riêng {lay(): tỉ lệ, dat(tỉ lệ), min, max}; f: gọi sau khi đổi; gon: chỉ ba mức, cho câu không có phách
   const MUC = K.MUC = [[.65, 'Chậm'], [.8, 'Vừa'], [1, 'Đúng tốc độ']]; K.tocDo = (k, goc) => Math.round(goc * (S.ui[k] || 1));
   K.toc = (k, goc, meter, f, gon) => {
-    const max = Math.round(goc * 1.25), so = h('b', { cls: 'num', style: 'min-width:' + K.tempo(meter, max).length + 'ch' }), dat = r => { S.ui[k] = r; ve(); if (f) f(); }, sg = K.seg(MUC, '', v => { dat(+v); save(); }, 'Mức tốc độ');
-    const rg = h('input', { type: 'range', id: 'toc-bpm', 'aria-label': 'Tốc độ', min: Math.round(goc * .5), max, step: 1, oninput: () => dat(+rg.value / goc), onchange: save });
-    const ve = () => { const r = S.ui[k] || 1, b = K.tocDo(k, goc), gan = MUC.reduce((a, x) => Math.abs(x[0] - r) < Math.abs(a - r) ? x[0] : a, 1); MUC.forEach(([x], i) => sg.children[i].setAttribute('aria-pressed', String(gon ? x === gan : Math.round(goc * x) === b))); so.textContent = K.tempo(meter, b); rg.value = String(b); rg.setAttribute('aria-valuetext', so.textContent); };
+    const Q = typeof k === 'string' ? { lay: () => S.ui[k] || 1, dat: r => { S.ui[k] = r; } } : k, max = Q.max || Math.round(goc * 1.25), so = h('b', { cls: 'num', style: 'min-width:' + K.tempo(meter, max).length + 'ch' }), dat = r => { Q.dat(r); ve(); if (f) f(); }, sg = K.seg(MUC, '', v => { dat(+v); save(); }, 'Mức tốc độ');
+    const rg = h('input', { type: 'range', id: 'toc-bpm', 'aria-label': 'Tốc độ', min: Q.min || Math.round(goc * .5), max, step: 1, oninput: () => dat(+rg.value / goc), onchange: save });
+    const ve = () => { const r = Q.lay(), b = Math.round(goc * r), gan = MUC.reduce((a, x) => Math.abs(x[0] - r) < Math.abs(a - r) ? x[0] : a, 1); MUC.forEach(([x], i) => sg.children[i].setAttribute('aria-pressed', String(gon ? x === gan : Math.round(goc * x) === b))); so.textContent = K.tempo(meter, b); rg.value = String(b); rg.setAttribute('aria-valuetext', so.textContent); };
     ve(); return h('div', { cls: 'toc', role: 'group', 'aria-label': 'Tốc độ nghe' }, sg, gon ? null : h('label', {}, so, rg));
   };
+  // ---------- Âm lượng và máy đếm nhịp: dùng chung cho mọi phần, chỉnh ở đâu thì nơi khác cũng theo ----------
+  const BUS = { volNen: ['nen', 'Tiếng máy đếm: ', 0], volDan: ['dan', 'Tiếng đàn: ', 20], volGo: ['go', 'Tiếng trống: ', 20] };
+  K.vol = () => Au.setVol(Object.fromEntries(Object.entries(BUS).map(([k, [b]]) => [b, S.set[k] / 100])));
+  // một thanh âm lượng; thu: nghe thử khi thả tay
+  K.am = (k, thu = K.thuDan) => { const [bus, t, lo] = BUS[k], b = h('b', { cls: 'num' }, S.set[k] + '%'); return h('label', {}, h('span', {}, t, b), h('input', { type: 'range', id: 'vol-' + bus, min: lo, max: 160, step: 10, value: String(S.set[k]), oninput: e => { S.set[k] = +e.target.value; b.textContent = S.set[k] + '%'; K.vol(); }, onchange: () => { save(); thu(); } })); };
+  // nghe thử đàn cùng máy đếm để so hai tiếng; đang phát hay đang thu thì thôi, vì tiếng đang nghe đổi ngay rồi
+  K.thuDan = () => { if (Au.dang || Au.mic) return; const t = Au.now() + .08; Au.metro('2/4', t, 96, 2); [60, 64, 67, 72].forEach((m, i) => Au.note(m, t + i * .625, .6)); };
+  // ô chỉnh nằm cuối hoặc ngay dưới nút nghe. o: {nhip: bài có máy đếm, toc: hàng tốc độ, chon: các ô đánh dấu}
+  let moMay = false; K.may = (o = {}) => h('details', { cls: 'tune2', open: moMay, ontoggle: e => { if (e.currentTarget.isConnected) moMay = e.currentTarget.open; } }, h('summary', {}, !o.nhip ? 'Âm lượng' : o.toc ? 'Máy đếm nhịp, âm lượng, tốc độ' : 'Máy đếm nhịp, âm lượng'), o.toc || null, h('div', { cls: 'ctl' }, o.nhip ? K.am('volNen') : null, K.am('volDan')), o.chon ? h('div', { cls: 'ctl' }, o.chon) : null);
   K.desc = p => T.keyName(p.sig, p.mode, S.set.en) + ', nhịp ' + p.meter;
   K.micErr = e => e.name === 'NotAllowedError' ? 'Chưa dùng được micro. Hãy cho phép micro khi được hỏi. Nếu đang mở bên trong app khác như Zalo hay Facebook, em mở trang này bằng Safari hoặc Chrome nhé.' : e.name === 'NotFoundError' ? 'Không tìm thấy micro trên máy này.' : 'Không mở được micro.';
 

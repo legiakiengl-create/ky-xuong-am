@@ -1,10 +1,10 @@
 // Âm thanh: đàn piano và bộ gõ thu âm thật, micro. Mọi thời điểm theo đồng hồ AudioContext.
 (function (G) {
-  const { T, Score } = G; let ctx, out, go, nen, wave, live = []; const vol = { go: 1, nen: 1 }, DR = .36;
+  const { T, Score } = G; let ctx, out, dan, go, nen, wave, live = []; const vol = { go: 1, nen: 1, dan: 1 }, DR = .36; // dan: đàn piano, nen: máy đếm nhịp, go: bộ gõ
   function on() {
     if (!ctx) {
       sess('playback'); ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-      const c = ctx.createDynamicsCompressor(); out = ctx.createGain(); out.gain.value = .74; out.connect(c); c.connect(ctx.destination);
+      const c = ctx.createDynamicsCompressor(); out = ctx.createGain(); out.gain.value = .74; out.connect(c); c.connect(ctx.destination); dan = ctx.createGain(); dan.connect(out);
       // tiếng gõ đi thẳng ra loa, không nén và không thêm vang để giữ độ gọn
       const ws = ctx.createWaveShaper(), cv = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .7 ? a : .7 + .28 * Math.tanh((a - .7) / .28)); } ws.curve = cv; ws.connect(ctx.destination); // chỉ bo tròn đỉnh khi vặn to quá
       go = ctx.createGain(); nen = ctx.createGain(); go.connect(ws); nen.connect(ws); setVol({});
@@ -12,7 +12,7 @@
     }
     if (ctx.state !== 'running') ctx.resume(); return ctx;
   }
-  function setVol(v) { Object.assign(vol, v); if (go) { go.gain.value = DR * vol.go; nen.gain.value = DR * vol.nen; } }
+  function setVol(v) { Object.assign(vol, v); if (go) { go.gain.value = DR * vol.go; nen.gain.value = DR * vol.nen; dan.gain.value = vol.dan; } }
   const now = () => on().currentTime;
   function keep(n, end) { live.push(n); n.onended = () => { live = live.filter(x => x !== n); }; n.stop(end); }
   const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return a; };
@@ -27,12 +27,12 @@
   function note(m, t, d, v = .28) {
     on(); if (keys.length) {
       const k = keys.reduce((a, b) => Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a), s = ctx.createBufferSource(), g = ctx.createGain(), at = Math.max(t, ctx.currentTime), e = at + Math.max(.13, d - .02);
-      s.buffer = k.b; s.playbackRate.value = Math.pow(2, (m - k.m) / 12); g.gain.setValueAtTime(v * 2.3, at); g.gain.setTargetAtTime(0, e, .055); s.connect(g); g.connect(out); s.start(at, k.o); return keep(s, e + .4);
+      s.buffer = k.b; s.playbackRate.value = Math.pow(2, (m - k.m) / 12); g.gain.setValueAtTime(v * 2.3, at); g.gain.setTargetAtTime(0, e, .055); s.connect(g); g.connect(dan); s.start(at, k.o); return keep(s, e + .4);
     }
     const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.setPeriodicWave(wave); o.frequency.value = T.freq(m);
     f.type = 'lowpass'; f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(1500, t + .7);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.setTargetAtTime(v * .45, t + .01, .22); g.gain.setTargetAtTime(v * .2, t + .5, 1.2);
-    const e = t + Math.max(.09, d - .03); g.gain.setTargetAtTime(0, e, .04); o.connect(f); f.connect(g); g.connect(out); o.start(t); keep(o, e + .35);
+    const e = t + Math.max(.09, d - .03); g.gain.setTargetAtTime(0, e, .04); o.connect(f); f.connect(g); g.connect(dan); o.start(t); keep(o, e + .35);
   }
   // ---------- Bộ gõ: mỗi tiếng có ba, bốn lần gõ thật đánh luân phiên ----------
   const bank = {}, turn = {}, ready = () => !!G.SAMPLES;
@@ -115,5 +115,5 @@
     for (let i = 0; i < K; i++) { const w = P.filter(x => x[0] > t0 + i * gap && x[0] < t0 + i * gap + .45), top = Math.max(...w.map(x => x[1])); if (top > Math.max(.2 * max, floor * 5)) hits.push((w.find(x => x[1] > top * .4)[0] - t0 - i * gap) * 1000); }
     if (hits.length < 5) return null; const m = Score.med(hits); return hits.filter(h => Math.abs(h - m) < 25).length >= 5 ? Math.round(m) : null;
   }
-  const Au = G.Au = { on, now, note, hit, beat, tick, phach, vao, warm, ready, setVol, lag, when, stop, spt, events, metro, cadence, openMic, closeMic, listen, hush, heard, record, endRecord, calibrate, devices, device: '', get mic() { return mic; } };
+  const Au = G.Au = { on, now, note, hit, beat, tick, phach, vao, warm, ready, setVol, lag, when, stop, spt, events, metro, cadence, openMic, closeMic, listen, hush, heard, record, endRecord, calibrate, devices, device: '', get mic() { return mic; }, get dang() { return live.length > 0; } };
 })(window);
